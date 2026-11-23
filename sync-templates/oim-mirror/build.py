@@ -1,37 +1,90 @@
-# Builds the per-recipe VB templates and one installer from CCC-OIMMirror.base.vb
+# Builds the recipe VB scripts and one installer from CCC-OIMMirror.base.vb
+# Each recipe = one Synchronization Editor project template (row in DPRTemplate).
+# LAYERS is the global load order shared by all recipes: a foreign key that points to a table
+# loaded later is filled by the recipe that loads that table (steps named <table>_Refs).
 import os
-here=os.path.dirname(os.path.abspath(__file__))
-base=open(os.path.join(here,'CCC-OIMMirror.base.vb')).read()
-recipes=[
- dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60718', key='PERSON', name='Identities', file='CCC-OIMMirror-Identities.vb',
-      tables=['Person'], late=[], filters={}),
- dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60719', key='ADS', name='Active Directory', file='CCC-OIMMirror-AD.vb',
-      tables=['ADSForest','ADSDomain','ADSContainer','ADSGroup','ADSGroupInADSGroup','ADSAccount','ADSAccountInADSGroup',
-              'ADSContact','ADSMachine','ADSContactInADSGroup','ADSMachineInADSGroup',
-              'OrgHasADSGroup','DepartmentHasADSGroup','LocalityHasADSGroup','ProfitCenterHasADSGroup','AERoleHasADSGroup',
-              'ITShopOrgHasADSGroup','ITShopSrcHasADSGroup','MirrorShopHasADSGroup',
-              'ESetHasEntitlement'],
-      late=['UID_AccProduct','UID_AERoleOwner','UID_Hardware','UID_HomeServer','UID_ProfileServer','UID_TerminalHomeServer','UID_TerminalProfileServer'],
-      filters={'ESetHasEntitlement':"Entitlement LIKE '<Key><T>ADSGroup</T>%'"}),
+here = os.path.dirname(os.path.abspath(__file__))
+base = open(os.path.join(here, 'CCC-OIMMirror.base.vb')).read()
+
+ROLE_VIEWS = 'Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc'
+
+# (key, entries) in load order
+LAYERS = [
+    ('BASE', ['FirmPartner', 'AccCostElement', 'FunctionalArea', 'CHSConnectorRoot',
+              'OrgType', 'OrgRoot', 'OrgRootAssign', 'ESetType', 'QERResourceType', 'TSBBehavior',
+              'Locality', 'ProfitCenter', 'Department']),
+    ('PERSON', ['Person']),
+    # service items come before system roles and account definitions (both need UID_AccProduct)
+    ('ROLES', ['AERole', 'Org',
+               'QERTermsOfUse', 'AccProductParamCategory', 'AccProductParameter',
+               'AccProductGroup', 'AccProduct', 'AccProductInAccProduct', 'AccProductDependencies',
+               'ESet', 'ESetExcludesESet']),
+    ('ITSHOP', ['PWOState', 'PWODecisionRule', 'PWODecisionRuleRulerDetect', 'PWODecisionSubMethod', 'PWODecisionStep',
+                'QERWorkingMethod', 'QERWorkingStep', 'PWODecisionMethod',
+                'QERResource', 'QERReuse', 'QERReuseUS', 'QERAssign', 'ITShopSrc', 'ITShopOrg']),
+    # account definitions point to their target system root (ObjectKeyTargetSystem, mandatory)
+    ('TSROOT', ['DPRNameSpace', 'ADSForest', 'ADSDomain', 'ADSContainer', 'UNSRootB', 'UNSContainerB',
+                'TSBAccountDef', 'TSBAccountDefHasBehavior', 'TSBITData', 'TSBITDataMapping']),
+    ('ADS', ['ADSGroup', 'ADSGroupInADSGroup', 'ADSAccount', 'ADSAccountInADSGroup',
+             'ADSContact', 'ADSMachine', 'ADSContactInADSGroup', 'ADSMachineInADSGroup']),
+    ('UNS', ['UNSItemB', 'UNSGroupB', 'UNSGroupBInUNSGroupB', 'UNSAccountB',
+             'UNSAccountBInUNSGroupB', 'UNSAccountBHasUNSItemB', 'UNSGroupBHasUnsItemB']),
+    # dynamic roles can point to any role type incl. IT Shop nodes (ObjectKeyBaseTree, mandatory)
+    ('ASSIGN', ['DynamicGroup', 're:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$',
+                'PersonHasESet', 'PersonHasQERResource', 'PersonHasQERReuse', 'PersonHasQERReuseUS', 'PersonHasQERAssign',
+                'PersonHasTSBAccountDef',
+                're:^(%s)Has.+$' % ROLE_VIEWS,
+                'ESetHasEntitlement']),
 ]
-def vbstr(x): return '"'+x.replace('"','""')+'"'
-for r in recipes:
-    code=base.replace('{{RECIPE_KEY}}',r['key']).replace('{{RECIPE_NAME}}',r['name'])
-    code=code.replace('{{{TABLES}}}','{'+', '.join(vbstr(t) for t in r['tables'])+'}')
-    code=code.replace('{{LATE_INIT}}', (' From {'+', '.join(vbstr(c) for c in r['late'])+'}') if r['late'] else '')
-    code=code.replace('{{FILTER_INIT}}', (' From {'+', '.join('{'+vbstr(k)+', '+vbstr(v)+'}' for k,v in r['filters'].items())+'}') if r['filters'] else '')
-    assert not any(p in code for p in ['{{RECIPE','{{{TABLES','{{LATE','{{FILTER'])
-    r['code']=code
-    open(os.path.join(here,r['file']),'w').write(code)
-ps=['''<#
+
+# never copy the mirror's own placeholder roots
+EXTRA_FILTERS = {
+    'DPRNameSpace': "Ident_DPRNameSpace <> 'OIMMIRROR'",
+    'UNSRootB': "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')",
+}
+
+RECIPES = [
+    dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071A', key='BASE',   name='1 Base data'),
+    dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60718', key='PERSON', name='2 Identities'),
+    dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071B', key='ROLES',  name='3 Roles and service items'),
+    dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071C', key='ITSHOP', name='4 IT Shop'),
+    dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60720', key='TSROOT', name='5 Target system roots and account definitions'),
+    dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60719', key='ADS',    name='6a Active Directory'),
+    dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071D', key='UNS',    name='6b Custom target systems'),
+    dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071E', key='ASSIGN', name='7 Assignments', direct=True),
+]
+
+
+def vbstr(x):
+    return '"' + x.replace('"', '""') + '"'
+
+
+layers_vb = '{' + ', '.join(vbstr(k + '|' + ';'.join(e)) for k, e in LAYERS) + '}'
+filters_vb = (' From {' + ', '.join('{' + vbstr(k) + ', ' + vbstr(v) + '}' for k, v in EXTRA_FILTERS.items()) + '}') if EXTRA_FILTERS else ''
+
+for r in RECIPES:
+    code = (base.replace('{{RECIPE_KEY}}', r['key']).replace('{{RECIPE_NAME}}', r['name'])
+                .replace('{{{LAYERS}}}', layers_vb)
+                
+                .replace('{{DIRECT_ONLY}}', 'True' if r.get('direct') else 'False')
+                .replace('{{FILTER_INIT}}', filters_vb))
+    assert not any(p in code for p in ['{{RECIPE', '{{{LAYERS', '{{DIRECT', '{{FILTER'])
+    r['code'] = code
+    r['file'] = 'CCC-OIMMirror-%s.vb' % r['key']
+    open(os.path.join(here, r['file']), 'w').write(code)
+
+ps = ['''<#
   Install-OIMMirrorTemplates.ps1
-  Installs / updates the Synchronization Editor project templates ("recipes") for mirroring
+  Installs / updates the Synchronization Editor project templates ("recipes") that mirror
   One Identity Manager v9.2 data into v10. Run it ONCE against the v10 database (never against v9.2).
 
-  Recipes:'''] + ['    - OIM v9.2 to v10 mirror ({0})   [{1}]'.format(r['name'],r['uid']) for r in recipes] + ['''
-  Then, in Synchronization Editor logged in to v10: New project -> Generic database connector ->
-  SQL Server -> connection to the v9.2 database (untick "Fill in system description completely")
-  -> pick the recipe -> read-only access. One project per recipe.
+  Recipes (create one project per recipe, run them in this order):'''] + \
+     ['    - OIM v9.2 to v10 mirror ({0})   [{1}]'.format(r['name'], r['uid']) for r in RECIPES] + ['''
+  Layer 0 (configuration: schema extensions, templates, scripts, processes, ...) is transported separately, first.
+
+  Wizard (Synchronization Editor logged in to v10): New project -> Generic database connector ->
+  SQL Server -> connection to the v9.2 database -> untick "Fill in system description completely"
+  -> pick the recipe -> read-only access -> synchronization server.
 
   Example:  .\\Install-OIMMirrorTemplates.ps1 -SqlServer sqlv10 -Database OneIM
             .\\Install-OIMMirrorTemplates.ps1 -SqlServer sqlv10 -Database OneIM -SqlUser sa -SqlPassword '...'
@@ -45,7 +98,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $templates = @()
 ''']
-for r in recipes:
+for r in RECIPES:
     ps.append("$templates += [pscustomobject]@{ Uid = '%s'; Name = 'OIM v9.2 to v10 mirror (%s)'; Code = @'\n%s\n'@ }\n" % (r['uid'], r['name'], r['code']))
 ps.append(r'''
 if ($SqlUser) { $auth = "User ID=$SqlUser;Password=$SqlPassword" } else { $auth = 'Integrated Security=True' }
@@ -53,6 +106,8 @@ $cn = New-Object System.Data.SqlClient.SqlConnection "Server=$SqlServer;Database
 $cn.Open()
 try {
     $chk = $cn.CreateCommand(); $chk.CommandText = "SELECT COUNT(*) FROM DialogDatabase WHERE IsMainDatabase = 1"; [void]$chk.ExecuteScalar()
+    # obsolete template of an earlier version ("8 References" - now part of every recipe)
+    $d = $cn.CreateCommand(); $d.CommandText = "DELETE FROM DPRTemplate WHERE UID_DPRTemplate = 'CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071F'"; [void]$d.ExecuteNonQuery()
     foreach ($t in $templates) {
         $c = $cn.CreateCommand()
         $c.CommandText = @"
@@ -78,5 +133,5 @@ ELSE
 }
 finally { $cn.Close() }
 ''')
-open(os.path.join(here,'Install-OIMMirrorTemplates.ps1'),'w',encoding='utf-8-sig').write(''.join(ps))
-print('ok')
+open(os.path.join(here, 'Install-OIMMirrorTemplates.ps1'), 'w', encoding='utf-8-sig').write(''.join(ps))
+print('built', len(RECIPES), 'recipes')
