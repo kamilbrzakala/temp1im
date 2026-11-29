@@ -1,20 +1,12 @@
--- 1. Which kinds of target system the account definitions point to
-SELECT SUBSTRING(ObjectKeyTargetSystem, CHARINDEX('<T>', ObjectKeyTargetSystem) + 3,
-       CHARINDEX('</T>', ObjectKeyTargetSystem) - CHARINDEX('<T>', ObjectKeyTargetSystem) - 3) AS RootTable,
-       COUNT(*) AS AccountDefs
-FROM TSBAccountDef
-WHERE XMarkedForDeletion = 0
-GROUP BY SUBSTRING(ObjectKeyTargetSystem, CHARINDEX('<T>', ObjectKeyTargetSystem) + 3,
-       CHARINDEX('</T>', ObjectKeyTargetSystem) - CHARINDEX('<T>', ObjectKeyTargetSystem) - 3);
+SELECT b.UID_TSBAccountDef, b.UID_TSBBehavior, d.Ident_TSBAccountDef
+FROM TSBAccountDefHasBehavior b
+LEFT JOIN TSBAccountDef d ON d.UID_TSBAccountDef = b.UID_TSBAccountDef
+WHERE b.UID_TSBAccountDef IN ('68f479a2-166e-4104-88b1-eb34779e6381',
+                              '7e0f6826-e714-4bb9-a2bb-0875103736ef',
+                              '9abc25fc-ad97-4f50-9d60-c03a16be4725');
 
--- 2. The customer's SCIM type and the custom target systems that use it
-SELECT n.UID_DPRNameSpace, n.Ident_DPRNameSpace, n.DisplayName, COUNT(r.UID_UNSRootB) AS UNSRoots
-FROM DPRNameSpace n
-LEFT JOIN UNSRootB r ON r.UID_DPRNameSpace = n.UID_DPRNameSpace
-WHERE n.Ident_DPRNameSpace = 'SCIM'
-GROUP BY n.UID_DPRNameSpace, n.Ident_DPRNameSpace, n.DisplayName;
-
--- 3. How much Entra ID data there is
-SELECT 'AADOrganization' AS T, COUNT(*) AS N FROM AADOrganization WHERE XMarkedForDeletion = 0
-UNION ALL SELECT 'AADUser',  COUNT(*) FROM AADUser  WHERE XMarkedForDeletion = 0
-UNION ALL SELECT 'AADGroup', COUNT(*) FROM AADGroup WHERE XMarkedForDeletion = 0;
+DELETE b FROM TSBAccountDefHasBehavior b
+WHERE b.UID_TSBAccountDef IN ('68f479a2-166e-4104-88b1-eb34779e6381',
+                              '7e0f6826-e714-4bb9-a2bb-0875103736ef',
+                              '9abc25fc-ad97-4f50-9d60-c03a16be4725')
+  AND NOT EXISTS (SELECT 1 FROM TSBAccountDef d WHERE d.UID_TSBAccountDef = b.UID_TSBAccountDef);
