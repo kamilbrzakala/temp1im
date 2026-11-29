@@ -23,12 +23,16 @@ LAYERS = [
                 'QERWorkingMethod', 'QERWorkingStep', 'PWODecisionMethod',
                 'QERResource', 'QERReuse', 'QERReuseUS', 'QERAssign', 'ITShopSrc', 'ITShopOrg']),
     # account definitions point to their target system root (ObjectKeyTargetSystem, mandatory)
+    # AADSubSku is a possible target of ObjectKeyTargetSystem too, so it has to be here (not in 6c)
     ('TSROOT', ['DPRNameSpace', 'ADSForest', 'ADSDomain', 'ADSContainer', 'UNSRootB', 'UNSContainerB',
+                'AADOrganization', 'AADSubSku',
                 'TSBAccountDef', 'TSBAccountDefHasBehavior', 'TSBITData', 'TSBITDataMapping']),
     ('ADS', ['ADSGroup', 'ADSGroupInADSGroup', 'ADSAccount', 'ADSAccountInADSGroup',
              'ADSContact', 'ADSMachine', 'ADSContactInADSGroup', 'ADSMachineInADSGroup']),
     ('UNS', ['UNSItemB', 'UNSGroupB', 'UNSGroupBInUNSGroupB', 'UNSAccountB',
              'UNSAccountBInUNSGroupB', 'UNSAccountBHasUNSItemB', 'UNSGroupBHasUnsItemB']),
+    # Entra ID: main objects first, then every other AAD table (memberships, plans, roles, ...)
+    ('AAD', ['AADServicePlan', 'AADDirectoryRole', 'AADGroup', 'AADUser', 're:^AAD.+$']),
     # dynamic roles can point to any role type incl. IT Shop nodes (ObjectKeyBaseTree, mandatory)
     ('ASSIGN', ['DynamicGroup', 're:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$',
                 'PersonHasESet', 'PersonHasQERResource', 'PersonHasQERReuse', 'PersonHasQERReuseUS', 'PersonHasQERAssign',
@@ -39,7 +43,9 @@ LAYERS = [
 
 # never copy the mirror's own placeholder roots
 EXTRA_FILTERS = {
-    'DPRNameSpace': "Ident_DPRNameSpace <> 'OIMMIRROR'",
+    # also skip customer types whose identifier is taken by a shipped type (e.g. own 'SCIM' vs 'SCIM Interface')
+    'DPRNameSpace': "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s"
+                    " WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')",
     'UNSRootB': "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')",
 }
 
@@ -51,6 +57,7 @@ RECIPES = [
     dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60720', key='TSROOT', name='5 Target system roots and account definitions'),
     dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60719', key='ADS',    name='6a Active Directory'),
     dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071D', key='UNS',    name='6b Custom target systems'),
+    dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60721', key='AAD',    name='6c Entra ID'),
     dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071E', key='ASSIGN', name='7 Assignments', direct=True),
 ]
 

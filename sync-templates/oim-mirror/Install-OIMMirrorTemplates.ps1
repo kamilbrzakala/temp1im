@@ -3,7 +3,7 @@
   Installs / updates the Synchronization Editor project templates ("recipes") that mirror
   One Identity Manager v9.2 data into v10. Run it ONCE against the v10 database (never against v9.2).
 
-  Recipes (create one project per recipe, run them in this order):    - OIM v9.2 to v10 mirror (1 Base data)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071A]    - OIM v9.2 to v10 mirror (2 Identities)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60718]    - OIM v9.2 to v10 mirror (3 Roles and service items)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071B]    - OIM v9.2 to v10 mirror (4 IT Shop)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071C]    - OIM v9.2 to v10 mirror (5 Target system roots and account definitions)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60720]    - OIM v9.2 to v10 mirror (6a Active Directory)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60719]    - OIM v9.2 to v10 mirror (6b Custom target systems)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071D]    - OIM v9.2 to v10 mirror (7 Assignments)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071E]
+  Recipes (create one project per recipe, run them in this order):    - OIM v9.2 to v10 mirror (1 Base data)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071A]    - OIM v9.2 to v10 mirror (2 Identities)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60718]    - OIM v9.2 to v10 mirror (3 Roles and service items)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071B]    - OIM v9.2 to v10 mirror (4 IT Shop)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071C]    - OIM v9.2 to v10 mirror (5 Target system roots and account definitions)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60720]    - OIM v9.2 to v10 mirror (6a Active Directory)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60719]    - OIM v9.2 to v10 mirror (6b Custom target systems)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071D]    - OIM v9.2 to v10 mirror (6c Entra ID)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60721]    - OIM v9.2 to v10 mirror (7 Assignments)   [CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071E]
   Layer 0 (configuration: schema extensions, templates, scripts, processes, ...) is transported separately, first.
 
   Wizard (Synchronization Editor logged in to v10): New project -> Generic database connector ->
@@ -69,10 +69,10 @@ Imports System.Text.RegularExpressions
 	Private Const m_RecipeKey As String = "BASE"
 	Private Const m_RecipeName As String = "1 Base data"
 	' global order: "LAYERKEY|entry;entry;re:regex"
-	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
+	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR'"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -707,10 +707,10 @@ Imports System.Text.RegularExpressions
 	Private Const m_RecipeKey As String = "PERSON"
 	Private Const m_RecipeName As String = "2 Identities"
 	' global order: "LAYERKEY|entry;entry;re:regex"
-	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
+	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR'"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -1345,10 +1345,10 @@ Imports System.Text.RegularExpressions
 	Private Const m_RecipeKey As String = "ROLES"
 	Private Const m_RecipeName As String = "3 Roles and service items"
 	' global order: "LAYERKEY|entry;entry;re:regex"
-	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
+	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR'"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -1983,10 +1983,10 @@ Imports System.Text.RegularExpressions
 	Private Const m_RecipeKey As String = "ITSHOP"
 	Private Const m_RecipeName As String = "4 IT Shop"
 	' global order: "LAYERKEY|entry;entry;re:regex"
-	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
+	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR'"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -2621,10 +2621,10 @@ Imports System.Text.RegularExpressions
 	Private Const m_RecipeKey As String = "TSROOT"
 	Private Const m_RecipeName As String = "5 Target system roots and account definitions"
 	' global order: "LAYERKEY|entry;entry;re:regex"
-	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
+	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR'"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -3259,10 +3259,10 @@ Imports System.Text.RegularExpressions
 	Private Const m_RecipeKey As String = "ADS"
 	Private Const m_RecipeName As String = "6a Active Directory"
 	' global order: "LAYERKEY|entry;entry;re:regex"
-	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
+	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR'"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -3897,10 +3897,648 @@ Imports System.Text.RegularExpressions
 	Private Const m_RecipeKey As String = "UNS"
 	Private Const m_RecipeName As String = "6b Custom target systems"
 	' global order: "LAYERKEY|entry;entry;re:regex"
-	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
+	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR'"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+
+	' FK columns pointing to these tables are environment specific and never mapped
+	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
+		"QBMServer", "Hardware", "DialogUser", "DialogDatabase", "QBMIdentityClient"}
+
+	' BaseTree is the table behind these views; a FK to "BaseTree" is available once all of them are loaded
+	Private ReadOnly m_BaseTreeViews As String() = {"Department", "Locality", "ProfitCenter", "Org", "AERole", "ITShopOrg", "ITShopSrc"}
+
+	Private ReadOnly m_ExcludedColumns As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
+		"XObjectKey", "XDateInserted", "XDateUpdated", "XUserInserted", "XUserUpdated",
+		"XTouched", "XDateSubItem", "XMarkedForDeletion", "XOrigin", "XIsInEffect", "RiskIndexCalculated"}
+
+	Private Const m_TargetSystemType As String = "OIMMIRROR"
+	Private Const m_TargetSystemTypeDisplay As String = "OIM v9.2 mirror"
+	Private ReadOnly m_WorkflowNameMirror As String = "Mirror v9.2 to v10 (" & m_RecipeName & ")"
+	Private ReadOnly m_LogFile As String = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "OIMMirror-template-log.txt")
+
+	Private m_user_id As String
+	Private m_dataSource As String
+	Private m_initialCatalog As String
+	Private m_password As String
+	Private m_pooling As String
+	Private m_rootIdentifier As String
+
+	' ---- metadata of the v10 database ----
+	Private m_TableByUid As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+	Private m_ColTable As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+	Private m_ColName As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+	Private m_PkColumns As New Dictionary(Of String, List(Of String))(StringComparer.OrdinalIgnoreCase)
+	Private m_CryptedColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+	' table -> column -> parent tables
+	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
+	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+
+	' ---- resolved global order ----
+	Private m_GlobalOrder As New List(Of String)
+	Private m_Position As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+	Private m_LayerOf As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+
+	Private m_MapOrder As New List(Of String)
+	Private m_LastPosOfRecipe As Integer = -1
+	Private m_FilteredRightTypes As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+
+	Public Property DbSession As ISession
+		Get
+			Return m_DbSession
+		End Get
+		Private Set(value As ISession)
+			m_DbSession = value
+		End Set
+	End Property
+	Private m_DbSession As ISession
+
+	Public Overrides ReadOnly Property Capabilities As ShellScriptCapabilities
+		Get
+			Return ShellScriptCapabilities.Default
+		End Get
+	End Property
+
+	Private Sub WriteLog(msg As String)
+		Try
+			System.IO.File.AppendAllText(m_LogFile, DateTime.Now.ToString("s") & " [" & m_RecipeKey & "] " & msg & Environment.NewLine)
+		Catch
+		End Try
+	End Sub
+
+	' =========================================================================== metadata
+	Protected Overrides Sub OnPreProcessing()
+		WriteLog("=== OnPreProcessing")
+		Dim con As ISystemConnection = GetConnection("ConnectedSystemConnection")
+		m_dataSource = con.ConnectionParameter("data source", "").ToString()
+		m_initialCatalog = con.ConnectionParameter("initial catalog", "").ToString()
+		m_user_id = SystemVariable.Unmask(con.ConnectionParameter("user id", "").ToString())
+		m_password = SystemVariable.Unmask(con.ConnectionParameter("password", "").ToString())
+		m_pooling = con.ConnectionParameter("pooling", "True").ToString()
+		m_rootIdentifier = String.Format("{0}@{1}#{2}", m_initialCatalog, m_dataSource, m_RecipeKey)
+		DefaultShellDisplay = String.Format("OIM mirror ({2}) {0}@{1}", m_initialCatalog, m_dataSource, m_RecipeName)
+		DefaultShellDescription = "Mirror of One Identity Manager v9.2 data into v10 (generic MSSQL connector, read-only, matching by UID). Recipe: " & m_RecipeName
+		LoadMetadata()
+	End Sub
+
+	Private Function LoadCol(dbCon As IConnection, table As String, where As String, ParamArray cols As String()) As IColDbObject
+		Dim c As IColDbObject = dbCon.CreateCol(table)
+		If Not String.IsNullOrEmpty(where) Then c.Prototype.WhereClause = where
+		For Each n In cols
+			c.Prototype(n).IsDisplayItem = True
+		Next
+		c.Load()
+		Return c
+	End Function
+
+	Private Function GetStr(e As IColElem, col As String) As String
+		Dim v = e(col)
+		If v Is Nothing OrElse v Is DBNull.Value Then Return ""
+		Return v.ToString()
+	End Function
+
+	Private Sub LoadMetadata()
+		' the template is applied twice (preview + save) on the same instance: start clean
+		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		Dim dbCon As IConnection = DbSession.GetConnection()
+		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
+			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
+		Next
+		For Each e As IColElem In LoadCol(dbCon, "DialogColumn", Nothing, "UID_DialogColumn", "UID_DialogTable", "ColumnName", "IsPKMember", "IsCrypted", "MinLen")
+			Dim tbl As String = Nothing
+			If Not m_TableByUid.TryGetValue(GetStr(e, "UID_DialogTable"), tbl) Then Continue For
+			Dim col As String = GetStr(e, "ColumnName")
+			m_ColTable(GetStr(e, "UID_DialogColumn")) = tbl
+			m_ColName(GetStr(e, "UID_DialogColumn")) = col
+			If Not m_PkColumns.ContainsKey(tbl) Then
+				m_PkColumns(tbl) = New List(Of String)
+				m_CryptedColumns(tbl) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+				m_MandatoryColumns(tbl) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			End If
+			If String.Equals(GetStr(e, "IsPKMember"), "True", StringComparison.OrdinalIgnoreCase) Then m_PkColumns(tbl).Add(col)
+			If String.Equals(GetStr(e, "IsCrypted"), "True", StringComparison.OrdinalIgnoreCase) Then m_CryptedColumns(tbl).Add(col)
+			Dim minLen As Integer = 0
+			Integer.TryParse(GetStr(e, "MinLen"), minLen)
+			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
+		Next
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+			Dim cTbl As String = Nothing, pTbl As String = Nothing
+			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
+			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
+			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_FkParents(cTbl)(cCol).Add(pTbl)
+		Next
+		For Each e As IColElem In LoadCol(dbCon, "DialogValidDynamicRef", Nothing, "UID_DialogColumn", "UID_DialogTableReference")
+			Dim cTbl As String = Nothing, pTbl As String = Nothing
+			If Not m_ColTable.TryGetValue(GetStr(e, "UID_DialogColumn"), cTbl) Then Continue For
+			If Not m_TableByUid.TryGetValue(GetStr(e, "UID_DialogTableReference"), pTbl) Then Continue For
+			Dim cCol As String = m_ColName(GetStr(e, "UID_DialogColumn"))
+			If Not m_DynParents.ContainsKey(cTbl) Then m_DynParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_DynParents(cTbl).ContainsKey(cCol) Then m_DynParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_DynParents(cTbl)(cCol).Add(pTbl)
+		Next
+		WriteLog(String.Format("metadata: {0} tables, {1} columns, {2} tables with FKs", m_TableByUid.Count, m_ColName.Count, m_FkParents.Count))
+	End Sub
+
+	' =========================================================================== order
+	Private Function FindType(schema As ISchema, tbl As String, allowSchemaPrefix As Boolean) As ISchemaType
+		For Each t As ISchemaType In schema.Types
+			If String.Equals(t.Name, tbl, StringComparison.OrdinalIgnoreCase) Then Return t
+			If allowSchemaPrefix AndAlso t.Name.EndsWith("." & tbl, StringComparison.OrdinalIgnoreCase) Then Return t
+		Next
+		Return Nothing
+	End Function
+
+	Private Sub ResolveOrder(leftSchema As ISchema, rightSchema As ISchema)
+		m_GlobalOrder.Clear() : m_Position.Clear() : m_LayerOf.Clear()
+		Dim leftNames = leftSchema.Types.Select(Function(t) t.Name).OrderBy(Function(n) n).ToList()
+		For Each layerDef In m_Layers
+			Dim parts = layerDef.Split(New Char() {"|"c}, 2)   ' only the first "|" separates the layer key (regexes contain "|")
+			Dim layerKey = parts(0)
+			For Each entry In parts(1).Split(";"c)
+				Dim names As New List(Of String)
+				If entry.StartsWith("re:") Then
+					Dim rx As New Regex(entry.Substring(3), RegexOptions.IgnoreCase)
+					names.AddRange(leftNames.Where(Function(n) rx.IsMatch(n)))
+				ElseIf entry.Length > 0 Then
+					names.Add(entry)
+				End If
+				For Each n In names
+					If m_Position.ContainsKey(n) Then Continue For
+					If FindType(leftSchema, n, False) Is Nothing OrElse FindType(rightSchema, n, True) Is Nothing Then
+						If layerKey = m_RecipeKey Then WriteLog("not on both sides, skipped: " & n)
+						Continue For
+					End If
+					m_Position(n) = m_GlobalOrder.Count
+					m_LayerOf(n) = layerKey
+					m_GlobalOrder.Add(n)
+				Next
+			Next
+		Next
+		' BaseTree alias = position of the last BaseTree view
+		Dim bt As Integer = -1
+		For Each v In m_BaseTreeViews
+			If m_Position.ContainsKey(v) Then bt = Math.Max(bt, m_Position(v))
+		Next
+		If bt >= 0 AndAlso Not m_Position.ContainsKey("BaseTree") Then m_Position("BaseTree") = bt
+		WriteLog("global order: " & String.Join(", ", m_GlobalOrder.Select(Function(n) m_LayerOf(n) & ":" & n)))
+	End Sub
+
+	Private Enum ColKind
+		Normal
+		Deferred
+		Dropped
+	End Enum
+
+	Private Function Classify(tbl As String, col As String, ByRef reason As String, ByRef deferPos As Integer) As ColKind
+		reason = ""
+		Dim myPos = m_Position(tbl)
+		deferPos = -1
+		Dim deferred = False
+		' dynamic FK: defer when any table the key may point to is loaded at the same time or later
+		Dim dyn As Dictionary(Of String, HashSet(Of String)) = Nothing
+		If m_DynParents.TryGetValue(tbl, dyn) AndAlso dyn.ContainsKey(col) Then
+			For Each p In dyn(col)
+				Dim dp As Integer
+				If m_Position.TryGetValue(p, dp) AndAlso dp >= myPos Then
+					deferred = True
+					If dp > deferPos Then
+						deferPos = dp
+						reason = "dynamic, later " & p
+					End If
+				End If
+			Next
+		End If
+		Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+		If Not m_FkParents.TryGetValue(tbl, fks) OrElse Not fks.ContainsKey(col) Then fks = New Dictionary(Of String, HashSet(Of String)) From {{col, New HashSet(Of String)}}
+		For Each p In fks(col)
+			If m_SkipParents.Contains(p) Then
+				reason = "env-specific " & p
+				Return ColKind.Dropped
+			End If
+			If String.Equals(p, tbl, StringComparison.OrdinalIgnoreCase) Then
+				deferred = True
+				If myPos > deferPos Then deferPos = myPos
+				If reason = "" Then reason = "self"
+				Continue For
+			End If
+			Dim pp As Integer
+			Dim parentKey As String = p
+			' a FK to BaseTree named after one view (UID_Department, UID_Locality, ...) only needs that view
+			If String.Equals(p, "BaseTree", StringComparison.OrdinalIgnoreCase) Then
+				For Each v In m_BaseTreeViews
+					If String.Equals(col, "UID_" & v, StringComparison.OrdinalIgnoreCase) AndAlso m_Position.ContainsKey(v) Then parentKey = v
+				Next
+			End If
+			If m_Position.TryGetValue(parentKey, pp) AndAlso pp >= myPos Then
+				deferred = True
+				If pp > deferPos Then
+					deferPos = pp
+					reason = "later " & parentKey
+				End If
+			End If
+			' a parent that no recipe migrates is assumed present (configuration / shipped data)
+		Next
+		If deferred Then
+			If m_MandatoryColumns.ContainsKey(tbl) AndAlso m_MandatoryColumns(tbl).Contains(col) Then
+				WriteLog("WARNING mandatory column " & tbl & "." & col & " points to " & reason & " - kept in the main step, check the layer order")
+				Return ColKind.Normal
+			End If
+			Return ColKind.Deferred
+		End If
+		Return ColKind.Normal
+	End Function
+
+	' =========================================================================== root object
+	Protected Overrides Sub OnPrepareSystems()
+		WriteLog("=== OnPrepareSystems")
+		Dim con As ISystemConnection = GetConnection("ConnectedSystemConnection")
+		Dim dbCon As IConnection = DbSession.GetConnection()
+		Dim f As ISqlFormatter = dbCon.SqlFormatter
+		Dim objectsToSave = New List(Of ISingleDbObject)()
+
+		Dim namespaceUID = dbCon.GetSingleProperty("DPRNameSpace", "UID_DPRNameSpace",
+			f.Comparison("Ident_DPRNameSpace", m_TargetSystemType, ValType.String, CompareOperator.Equal, FormatterOptions.IgnoreCase)).String
+		If String.IsNullOrEmpty(namespaceUID) Then
+			Dim dbNameSpace As ISingleDbObject = dbCon.CreateSingle("DPRNameSpace")
+			dbNameSpace("Ident_DPRNameSpace").NewValue = m_TargetSystemType
+			dbNameSpace("DisplayName").NewValue = m_TargetSystemTypeDisplay
+			namespaceUID = dbNameSpace.GetValue("UID_DPRNameSpace").String
+			objectsToSave.Add(dbNameSpace)
+		End If
+
+		Dim rootUID = dbCon.GetSingleProperty("UNSRootB", "UID_UNSRootB", f.AndRelation(
+			f.Comparison("CanonicalName", m_rootIdentifier, ValType.String),
+			f.Comparison("UID_DPRNameSpace", namespaceUID, ValType.String))).String
+
+		Dim root As ISingleDbObject
+		If Not String.IsNullOrEmpty(rootUID) Then
+			root = dbCon.CreateSingle("UNSRootB", rootUID)
+		Else
+			root = dbCon.CreateSingle("UNSRootB")
+			root("Ident_UNSRoot").NewValue = "OIMMirror_" & root.GetValue("UID_UNSRootB").String.Replace("-"c, "_"c)
+			root("DistinguishedName").NewValue = "oimmirror=" & m_rootIdentifier.Replace(",", "\,").Replace("=", "\=")
+			root("CanonicalName").NewValue = m_rootIdentifier
+			root("DisplayName").NewValue = "OIM v9.2 mirror (" & m_RecipeName & ") " & m_rootIdentifier
+			root("NamespaceManagedBy").NewValue = "VISYNC"
+			root("UID_DPRNameSpace").NewValue = namespaceUID
+		End If
+		objectsToSave.Add(root)
+
+		Shell.AddSaveAction(Sub(theShell As IProjectorShell)
+								For Each dbObj In objectsToSave
+									dbObj.Save()
+								Next
+								Dim roci = dbCon.CreateSingle("DPRRootObjConnectionInfo")
+								roci("ObjectKeyRoot").NewValue = root.GetValue("XObjectKey").String
+								roci("UID_DPRSystemConnection").NewValue = con.Uid
+								roci("UID_DPRSystemVariableSet").NewValue = theShell.DefaultVariableSet.Uid
+								roci("UID_QBMServer").NewValue = TemplateData.UidJobService
+								roci.Save()
+							End Sub, False)
+	End Sub
+
+	Protected Overrides Iterator Function OnCreateUIPages() As IEnumerable(Of ITemplateUIPage)
+		Return
+	End Function
+
+	' =========================================================================== maps
+	Private Function FindProperty(t As ISchemaType, name As String) As ISchemaProperty
+		For Each p As ISchemaProperty In t.Properties
+			If String.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase) Then Return p
+		Next
+		Return Nothing
+	End Function
+
+	' One matching rule per map: the primary key when it is a single column, otherwise XObjectKey
+	' (several key rules are evaluated one by one, so a composite key cannot be split into rules).
+	Private Sub AddMatching(map As ISystemMap, leftType As ISchemaType, rightType As ISchemaType, pk As List(Of String))
+		If pk.Count = 1 Then
+			Dim rk As ISchemaProperty = FindProperty(rightType, pk(0))
+			If rk IsNot Nothing Then
+				ShellUtils.AddKeyRule(map, pk(0), rk.Name, True, "Key_" & pk(0), "Key " & pk(0), 0D)
+				Return
+			End If
+		End If
+		If FindProperty(leftType, "XObjectKey") IsNot Nothing AndAlso FindProperty(rightType, "XObjectKey") IsNot Nothing Then
+			ShellUtils.AddKeyRule(map, "XObjectKey", FindProperty(rightType, "XObjectKey").Name, True, "Key_XObjectKey", "Key XObjectKey", 0D)
+		Else
+			WriteLog("WARNING no usable matching rule for " & leftType.Name)
+		End If
+	End Sub
+
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+		Dim parts As New List(Of String)
+		Dim pk As List(Of String) = Nothing
+		m_PkColumns.TryGetValue(tbl, pk)
+		If pk IsNot Nothing AndAlso pk.Count = 1 AndAlso pk(0).StartsWith("UID_", StringComparison.OrdinalIgnoreCase) Then
+			' customer objects only: shipped objects (module prefix like QER-, ADS-) already exist in v10
+			parts.Add(String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", pk(0)))
+		ElseIf pk IsNot Nothing AndAlso pk.Count > 1 Then
+			' link tables: skip rows where every key part is a shipped object (those come with the v10 modules / layer 0)
+			Dim uidCols = pk.Where(Function(c) c.StartsWith("UID_", StringComparison.OrdinalIgnoreCase)).ToList()
+			If uidCols.Count = pk.Count Then
+				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
+			End If
+		End If
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
+		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
+		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
+		Return String.Join(" AND ", parts)
+	End Function
+
+	Protected Overrides Sub OnCreateSystemMaps()
+		WriteLog("=== OnCreateSystemMaps")
+		Dim leftSchema As ISchema = GetConnection("MainConnection").Schema
+		Dim rightSchema As ISchema = GetConnection("ConnectedSystemConnection").Schema
+		m_MapOrder.Clear() : m_FilteredRightTypes.Clear()
+		ResolveOrder(leftSchema, rightSchema)
+		Dim fixMaps As New List(Of String)
+		m_LastPosOfRecipe = -1
+		For Each gt As String In m_GlobalOrder
+			If m_LayerOf(gt) = m_RecipeKey Then m_LastPosOfRecipe = Math.Max(m_LastPosOfRecipe, m_Position(gt))
+		Next
+
+		For Each tbl In m_GlobalOrder
+			' tables of earlier recipes are visited too: their postponed references to objects of this recipe are filled here
+			If m_Position(tbl) > m_LastPosOfRecipe Then Exit For
+			Dim isMain As Boolean = (m_LayerOf(tbl) = m_RecipeKey)
+			Try
+				Dim leftType As ISchemaType = FindType(leftSchema, tbl, False)
+				Dim rightType As ISchemaType = FindType(rightSchema, tbl, True)
+				Dim pk As List(Of String) = If(m_PkColumns.ContainsKey(tbl), m_PkColumns(tbl), New List(Of String))
+				Dim crypted As HashSet(Of String) = If(m_CryptedColumns.ContainsKey(tbl), m_CryptedColumns(tbl), New HashSet(Of String))
+
+				Dim normal As New List(Of String), deferred As New List(Of String), dropped As New List(Of String)
+				Dim refsHere As New List(Of String)   ' postponed columns whose (last) parent is loaded by this recipe: filled by a step at the end
+				For Each lp As ISchemaProperty In leftType.Properties
+					Dim n As String = lp.Name
+					If lp.IsVirtual OrElse m_ExcludedColumns.Contains(n) OrElse crypted.Contains(n) OrElse lp.IsSecretValue Then Continue For
+					If lp.AccessConstraint = SchemaPropertyAccessConstraint.ReadOnly Then Continue For
+					If FindProperty(rightType, n) Is Nothing Then Continue For
+					If pk.Contains(n, StringComparer.OrdinalIgnoreCase) Then
+						normal.Add(n)
+						Continue For
+					End If
+					Dim reason As String = ""
+					Dim deferPos As Integer = -1
+					Select Case Classify(tbl, n, reason, deferPos)
+						Case ColKind.Normal
+							normal.Add(n)
+						Case ColKind.Deferred
+							deferred.Add(n & "(" & reason & ")")
+							If deferPos >= 0 AndAlso m_LayerOf(m_GlobalOrder(deferPos)) = m_RecipeKey Then refsHere.Add(n)
+						Case ColKind.Dropped
+							dropped.Add(n & "(" & reason & ")")
+					End Select
+				Next
+
+				Dim flt = SourceFilter(tbl, rightType)
+				If isMain OrElse refsHere.Count > 0 Then
+					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
+				End If
+
+				If isMain Then
+					Dim map = ShellUtils.AddMap(Shell, tbl, leftType.Name, rightType.Name, "Mirror " & tbl, SystemMappingDirection.ToTheLeft,
+												leftType.MasterClass.Name, rightType.MasterClass.Name, SystemMapCapabilities.Default, False, tbl)
+					For Each n In normal.Distinct(StringComparer.OrdinalIgnoreCase)
+						Dim rp As ISchemaProperty = FindProperty(rightType, n)
+						If rp IsNot Nothing Then ShellUtils.AddMappingRuleToTheLeft(map, n, rp.Name, False, False, False, "R_" & n, n)
+					Next
+					AddMatching(map, leftType, rightType, pk)
+					m_MapOrder.Add(tbl)
+					WriteLog(String.Format("{0} [{1}]: {2} columns mapped; postponed: {3}; dropped: {4}; source filter: {5}",
+						tbl, m_LayerOf(tbl), normal.Count, String.Join(", ", deferred), String.Join(", ", dropped), flt))
+				End If
+
+				' postponed references whose parent is loaded by this recipe (self references included): extra step at the end, update only
+				If refsHere.Count > 0 Then
+					Dim fixName As String = tbl & "_Refs"
+					Dim fixMap = ShellUtils.AddMap(Shell, fixName, leftType.Name, rightType.Name, "Mirror " & tbl & " (references inside this recipe)", SystemMappingDirection.ToTheLeft,
+												   leftType.MasterClass.Name, rightType.MasterClass.Name, SystemMapCapabilities.Default, False, fixName)
+					For Each n In pk.Concat(refsHere).Distinct(StringComparer.OrdinalIgnoreCase)
+						Dim rp As ISchemaProperty = FindProperty(rightType, n)
+						If rp IsNot Nothing Then ShellUtils.AddMappingRuleToTheLeft(fixMap, n, rp.Name, False, False, False, "R_" & n, n)
+					Next
+					AddMatching(fixMap, leftType, rightType, pk)
+					fixMaps.Add(fixName)
+					WriteLog(String.Format("{0}_Refs: filled at the end of this recipe: {1}", tbl, String.Join(", ", refsHere)))
+				End If
+
+			Catch ex As Exception
+				WriteLog("ERROR map " & tbl & ": " & ex.ToString())
+				Throw New ViException(2186022, ex, tbl)
+			End Try
+		Next
+		m_MapOrder.AddRange(fixMaps)
+	End Sub
+
+	' =========================================================================== workflow
+	Private Function FindMethod(t As ISchemaType, name As String) As ISchemaMethod
+		For Each m As ISchemaMethod In t.Methods
+			If String.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase) Then Return m
+		Next
+		WriteLog("no method " & name & " on " & t.Name)
+		Return Nothing
+	End Function
+
+	Private Sub ConfigureStep(theStep As IProjectionStep)
+		theStep.ProjectionDirection = ProjectionDirection.ToTheLeft
+		Dim leftType = theStep.Map.SchemaClassLeft.SchemaType
+
+		' objects only in v9.2 -> Insert (not in the References recipe)
+		For Each m As ISchemaMethodAssignment In theStep.MatchingSets.DifferenceLeftToRight.LeftMethods.ToList()
+			theStep.MatchingSets.DifferenceLeftToRight.LeftMethods.Remove(m.Name)
+		Next
+		If Not theStep.Map.Name.EndsWith("_Refs", StringComparison.OrdinalIgnoreCase) Then
+			Dim mIns As ISchemaMethod = FindMethod(leftType, "Insert")
+			If mIns IsNot Nothing Then theStep.MatchingSets.DifferenceLeftToRight.LeftMethods.Add(New SchemaMethodAssignment(mIns, ProjectionDirectionAssignment.ToLeft, ProjectionCondition.True))
+		End If
+
+		' objects in both -> Update
+		For Each m As ISchemaMethodAssignment In theStep.MatchingSets.IntersectionWithDifferences.LeftMethods.ToList()
+			theStep.MatchingSets.IntersectionWithDifferences.LeftMethods.Remove(m.Name)
+		Next
+		Dim mUpd As ISchemaMethod = FindMethod(leftType, "Update")
+		If mUpd IsNot Nothing Then theStep.MatchingSets.IntersectionWithDifferences.LeftMethods.Add(New SchemaMethodAssignment(mUpd, ProjectionDirectionAssignment.ToLeft, ProjectionCondition.True))
+
+		' objects only in v10 -> nothing (deletes are a separate decision)
+		For Each m As ISchemaMethodAssignment In theStep.MatchingSets.DifferenceRightToLeft.LeftMethods.ToList()
+			theStep.MatchingSets.DifferenceRightToLeft.LeftMethods.Remove(m.Name)
+		Next
+	End Sub
+
+	Protected Overrides Sub OnCreateProjectionConfigurations()
+		WriteLog("=== OnCreateProjectionConfigurations")
+		Try
+			Dim wf = CreateInitialImportWorkflow(m_WorkflowNameMirror, m_WorkflowNameMirror, m_MapOrder.ToArray())
+			wf.Description = "Daily mirror of v9.2 data into v10 (insert + update, no delete). Steps named *_Refs fill references to objects of this recipe (update only)."
+			wf.ProjectionDirection = ProjectionDirection.ToTheLeft
+			' CreateInitialImportWorkflow can emit more than one step per map: keep the first one only
+			Dim seenMaps As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			For Each s In wf.Steps.ToList()
+				If seenMaps.Add(s.Map.Name) Then
+					ConfigureStep(s)
+				Else
+					wf.Steps.Remove(s)
+				End If
+			Next
+			WriteLog("workflow steps: " & String.Join(", ", wf.Steps.Select(Function(x) x.Map.Name)))
+			Shell.ProjectionConfigurations.Add(wf)
+		Catch ex As Exception
+			WriteLog("ERROR workflow: " & ex.ToString())
+			Throw New ViException(2186023, ex, m_WorkflowNameMirror)
+		End Try
+	End Sub
+
+	' =========================================================================== variables, scope, start
+	Protected Overrides Sub OnDefineDefaultVariables(defaultSet As ISystemVariableSet)
+		Dim con As ISystemConnection = GetConnection("ConnectedSystemConnection")
+
+		Dim varPooling = New SystemVariable("CP_pooling", m_pooling, False)
+		varPooling.DisplayName = "Pooling"
+		con.ConnectionParameter.Add(New SystemConnectionParameter("pooling", varPooling.Name, False, True), True)
+		defaultSet.Variables.Add(varPooling)
+
+		Dim varPassword = New SystemVariable("CP_password", m_password, True)
+		varPassword.DisplayName = "Password"
+		varPassword.Description = "Password of the SQL login used to read the v9.2 database."
+		con.ConnectionParameter.Add(New SystemConnectionParameter("password", varPassword.Name, False, True), True)
+		defaultSet.Variables.Add(varPassword)
+
+		Dim varDataSource = New SystemVariable("CP_data_source", m_dataSource, False)
+		varDataSource.DisplayName = "Data Source"
+		varDataSource.Description = "SQL Server hosting the v9.2 database."
+		con.ConnectionParameter.Add(New SystemConnectionParameter("data source", varDataSource.Name, False, True), True)
+		defaultSet.Variables.Add(varDataSource)
+
+		Dim varInitialCatalog = New SystemVariable("CP_initial_catalog", m_initialCatalog, False)
+		varInitialCatalog.DisplayName = "Initial Catalog"
+		varInitialCatalog.Description = "Name of the v9.2 database."
+		con.ConnectionParameter.Add(New SystemConnectionParameter("initial catalog", varInitialCatalog.Name, False, True), True)
+		defaultSet.Variables.Add(varInitialCatalog)
+
+		Dim varUserId = New SystemVariable("CP_user_id", m_user_id, False)
+		varUserId.DisplayName = "User"
+		varUserId.Description = "SQL login used to read the v9.2 database (db_datareader)."
+		con.ConnectionParameter.Add(New SystemConnectionParameter("user id", varUserId.Name, False, True), True)
+		defaultSet.Variables.Add(varUserId)
+	End Sub
+
+	Protected Overrides Sub OnCreateSystemVariableSets()
+		Return
+	End Sub
+
+	Private m_SourceScope As SystemScopeDefinition
+
+	Protected Overrides Sub OnCreateScopes()
+		If m_FilteredRightTypes.Count = 0 Then Return
+		Dim rightSchema As ISchema = GetConnection("ConnectedSystemConnection").Schema
+		Dim scope = New SystemScopeDefinition("_sourcescope", "Source scope (v9.2)", rightSchema)
+		For Each kv In m_FilteredRightTypes
+			Dim t As ISchemaType = FindType(rightSchema, kv.Key, False)
+			If t Is Nothing Then Continue For
+			Dim flt = New VI.Projector.Filter.SystemObjectFilterJoin(New VI.Projector.Filter.SystemObjectNativeSystemFilter(kv.Value),
+				VI.Projector.Filter.SystemObjectDataFilter.Default, VI.Projector.Filter.SystemObjectFilter.Default)
+			Dim sf = New SystemScopeFilter(t, flt)
+			sf.DisplayName = kv.Key
+			scope.SetFilter(sf)
+		Next
+		scope.GlobalHierarchyFilter = VI.Projector.Filter.HierarchyFilter.Default
+		Shell.Scopes.Add(scope)
+		m_SourceScope = scope
+	End Sub
+
+	Protected Overrides Sub OnCreateProjectionStartInfos()
+		Dim si = New VI.Projector.Projection.ProjectionStartInfo()
+		si.DisplayName = String.Format("Mirror v9.2 ({2}) {0}@{1}", m_initialCatalog, m_dataSource, m_RecipeName)
+		si.DefaultProjectionDirection = VI.Projector.Projection.ProjectionDirection.ToTheLeft
+		si.VariableSet = Shell.DefaultVariableSet
+		si.Schedule = DatabaseHelper.CreateDefaultSynchonizationSchedule(DbSession, Shell, si)
+		si.Group.ConcurrenceBehavior = VI.Projector.Projection.StartGroupConcurrenceBehavior.Ignore
+		si.ProjectionConfiguration = Shell.ProjectionConfigurations(m_WorkflowNameMirror)
+		Shell.StartInfos.Add(si)
+	End Sub
+
+	Protected Overrides Sub OnExtentSchemas()
+		Return
+	End Sub
+
+	Protected Overrides Sub OnPostProcessing()
+		If m_SourceScope IsNot Nothing Then
+			Shell.Connections("ConnectedSystemConnection").Scope.Definition = m_SourceScope
+		End If
+		WriteLog("=== OnPostProcessing done")
+	End Sub
+
+	Protected Overrides ReadOnly Iterator Property RequiredSchemas As IEnumerable(Of String)
+		Get
+			Yield "Type=OneIM"
+			Yield "Type=DB"
+			Return
+		End Get
+	End Property
+
+'@ }
+$templates += [pscustomobject]@{ Uid = 'CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F60721'; Name = 'OIM v9.2 to v10 mirror (6c Entra ID)'; Code = @'
+References VI.Parsers.dll
+References VI.TSUtils.dll
+References VI.DB.dll
+References VI.Projector.Database.dll
+References VI.Projector.Database.Native.dll
+References System.Xml.dll
+References System.Xml.Linq.dll
+References System.Core.dll
+
+Imports VI.Projector
+Imports VI.Projector.Projection
+Imports VI.Projector.Database
+Imports VI.Projector.Connection.Scope
+Imports VI.Projector.Filter
+Imports VI.Projector.Schema
+Imports VI.Projector.Mapping.Rules
+Imports VI.Projector.Mapping
+Imports VI.Base
+Imports VI.DB.Compatibility
+Imports VI.DB
+Imports VI.Projector.Connection
+Imports VI.Projector.Scripting
+Imports VI.Projector.Variables
+Imports VI.DB.Entities
+Imports VI.Parsers.Conditions
+Imports VI.Projector.Templates
+
+Imports System
+Imports System.Collections.Generic
+Imports System.Linq
+Imports System.Text
+Imports System.Text.RegularExpressions
+
+	' ============================================================================
+	' OIM v9.2 -> v10 mirror recipe: 6c Entra ID
+	' Left  = MainConnection (the One Identity Manager v10 database)
+	' Right = ConnectedSystemConnection (generic MSSQL connector on the v9.2 database, read-only)
+	'
+	' All recipes share one global load order (m_Layers). A foreign key column whose parent
+	' table is loaded later (or is the table itself) is "deferred": it is left out of the
+	' layer's own recipe and filled by the "References" recipe, which runs last.
+	' Generated by build.py - edit the base file, not the generated recipes.
+	' ============================================================================
+
+	Private Const m_RecipeKey As String = "AAD"
+	Private Const m_RecipeName As String = "6c Entra ID"
+	' global order: "LAYERKEY|entry;entry;re:regex"
+	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
+	Private Const m_DirectOnly As Boolean = False
+	' table -> extra SQL condition on the v9.2 side
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -4535,10 +5173,10 @@ Imports System.Text.RegularExpressions
 	Private Const m_RecipeKey As String = "ASSIGN"
 	Private Const m_RecipeName As String = "7 Assignments"
 	' global order: "LAYERKEY|entry;entry;re:regex"
-	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
+	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = True
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR'"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
