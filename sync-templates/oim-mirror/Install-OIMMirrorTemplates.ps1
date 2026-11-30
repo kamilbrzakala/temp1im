@@ -72,7 +72,7 @@ Imports System.Text.RegularExpressions
 	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"ADSGroup", "LEN(Name) <= 64"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -420,7 +420,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -432,7 +432,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -726,7 +727,7 @@ Imports System.Text.RegularExpressions
 	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"ADSGroup", "LEN(Name) <= 64"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -1074,7 +1075,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -1086,7 +1087,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -1380,7 +1382,7 @@ Imports System.Text.RegularExpressions
 	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"ADSGroup", "LEN(Name) <= 64"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -1728,7 +1730,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -1740,7 +1742,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -2034,7 +2037,7 @@ Imports System.Text.RegularExpressions
 	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"ADSGroup", "LEN(Name) <= 64"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -2382,7 +2385,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -2394,7 +2397,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -2688,7 +2692,7 @@ Imports System.Text.RegularExpressions
 	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"ADSGroup", "LEN(Name) <= 64"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -3036,7 +3040,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -3048,7 +3052,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -3342,7 +3347,7 @@ Imports System.Text.RegularExpressions
 	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"ADSGroup", "LEN(Name) <= 64"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -3690,7 +3695,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -3702,7 +3707,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -3996,7 +4002,7 @@ Imports System.Text.RegularExpressions
 	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"ADSGroup", "LEN(Name) <= 64"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -4344,7 +4350,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -4356,7 +4362,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -4650,7 +4657,7 @@ Imports System.Text.RegularExpressions
 	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = False
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"ADSGroup", "LEN(Name) <= 64"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -4998,7 +5005,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -5010,7 +5017,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -5304,7 +5312,7 @@ Imports System.Text.RegularExpressions
 	Private ReadOnly m_Layers As String() = {"BASE|FirmPartner;AccCostElement;FunctionalArea;CHSConnectorRoot;OrgType;OrgRoot;OrgRootAssign;ESetType;QERResourceType;TSBBehavior;Locality;ProfitCenter;Department", "PERSON|Person", "ROLES|AERole;Org;QERTermsOfUse;AccProductParamCategory;AccProductParameter;AccProductGroup;AccProduct;AccProductInAccProduct;AccProductDependencies;ESet;ESetExcludesESet", "ITSHOP|PWOState;PWODecisionRule;PWODecisionRuleRulerDetect;PWODecisionSubMethod;PWODecisionStep;QERWorkingMethod;QERWorkingStep;PWODecisionMethod;QERResource;QERReuse;QERReuseUS;QERAssign;ITShopSrc;ITShopOrg", "TSROOT|DPRNameSpace;ADSForest;ADSDomain;ADSContainer;UNSRootB;UNSContainerB;AADOrganization;AADSubSku;TSBAccountDef;TSBAccountDefHasBehavior;TSBITData;TSBITDataMapping", "ADS|ADSGroup;ADSGroupInADSGroup;ADSAccount;ADSAccountInADSGroup;ADSContact;ADSMachine;ADSContactInADSGroup;ADSMachineInADSGroup", "UNS|UNSItemB;UNSGroupB;UNSGroupBInUNSGroupB;UNSAccountB;UNSAccountBInUNSGroupB;UNSAccountBHasUNSItemB;UNSGroupBHasUnsItemB", "AAD|AADServicePlan;AADDirectoryRole;AADGroup;AADUser;re:^AAD.+$", "ASSIGN|DynamicGroup;re:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$;PersonHasESet;PersonHasQERResource;PersonHasQERReuse;PersonHasQERReuseUS;PersonHasQERAssign;PersonHasTSBAccountDef;re:^(Org|Department|Locality|ProfitCenter|AERole|ITShopOrg|ITShopSrc)Has.+$;ESetHasEntitlement"}
 	Private Const m_DirectOnly As Boolean = True
 	' table -> extra SQL condition on the v9.2 side
-	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
+	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {{"DPRNameSpace", "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')"}, {"ADSGroup", "LEN(Name) <= 64"}, {"UNSRootB", "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')"}}
 
 	' FK columns pointing to these tables are environment specific and never mapped
 	Private ReadOnly m_SkipParents As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
@@ -5652,7 +5660,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -5664,7 +5672,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If

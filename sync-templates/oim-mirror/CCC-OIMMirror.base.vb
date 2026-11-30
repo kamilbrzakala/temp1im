@@ -396,7 +396,7 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
-		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
 			If m_FkParents.TryGetValue(tbl, fks) Then
@@ -408,7 +408,8 @@ Imports System.Text.RegularExpressions
 					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
