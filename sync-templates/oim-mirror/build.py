@@ -47,7 +47,7 @@ EXTRA_FILTERS = {
     'DPRNameSpace': "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s"
                     " WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')",
     # v10 allows max. 64 characters (9.2 has longer names of deprovisioned groups)
-    'ADSGroup': "LEN(Name) <= 64",
+    'ADSGroup': "LEN(cn) <= 64",
     'UNSRootB': "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')",
 }
 
