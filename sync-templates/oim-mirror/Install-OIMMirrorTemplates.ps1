@@ -106,6 +106,8 @@ Imports System.Text.RegularExpressions
 	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 	' table -> column -> parent tables
 	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' all relations incl. M:N ones (link table columns are registered as M:N relations)
+	Private m_LinkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
 	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 
@@ -175,7 +177,7 @@ Imports System.Text.RegularExpressions
 	Private Sub LoadMetadata()
 		' the template is applied twice (preview + save) on the same instance: start clean
 		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
-		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_LinkParents.Clear() : m_DynParents.Clear()
 		Dim dbCon As IConnection = DbSession.GetConnection()
 		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
 			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
@@ -197,11 +199,15 @@ Imports System.Text.RegularExpressions
 			Integer.TryParse(GetStr(e, "MinLen"), minLen)
 			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
 		Next
-		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", Nothing, "UID_ChildColumn", "UID_ParentColumn", "IsMNRelation")
 			Dim cTbl As String = Nothing, pTbl As String = Nothing
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
 			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_LinkParents.ContainsKey(cTbl) Then m_LinkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_LinkParents(cTbl).ContainsKey(cCol) Then m_LinkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_LinkParents(cTbl)(cCol).Add(pTbl)
+			If String.Equals(GetStr(e, "IsMNRelation"), "True", StringComparison.OrdinalIgnoreCase) Then Continue For
 			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 			m_FkParents(cTbl)(cCol).Add(pTbl)
@@ -423,7 +429,7 @@ Imports System.Text.RegularExpressions
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
-			If m_FkParents.TryGetValue(tbl, fks) Then
+			If m_LinkParents.TryGetValue(tbl, fks) Then
 				For Each pkc In pk
 					Dim parents As HashSet(Of String) = Nothing
 					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
@@ -761,6 +767,8 @@ Imports System.Text.RegularExpressions
 	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 	' table -> column -> parent tables
 	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' all relations incl. M:N ones (link table columns are registered as M:N relations)
+	Private m_LinkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
 	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 
@@ -830,7 +838,7 @@ Imports System.Text.RegularExpressions
 	Private Sub LoadMetadata()
 		' the template is applied twice (preview + save) on the same instance: start clean
 		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
-		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_LinkParents.Clear() : m_DynParents.Clear()
 		Dim dbCon As IConnection = DbSession.GetConnection()
 		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
 			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
@@ -852,11 +860,15 @@ Imports System.Text.RegularExpressions
 			Integer.TryParse(GetStr(e, "MinLen"), minLen)
 			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
 		Next
-		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", Nothing, "UID_ChildColumn", "UID_ParentColumn", "IsMNRelation")
 			Dim cTbl As String = Nothing, pTbl As String = Nothing
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
 			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_LinkParents.ContainsKey(cTbl) Then m_LinkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_LinkParents(cTbl).ContainsKey(cCol) Then m_LinkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_LinkParents(cTbl)(cCol).Add(pTbl)
+			If String.Equals(GetStr(e, "IsMNRelation"), "True", StringComparison.OrdinalIgnoreCase) Then Continue For
 			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 			m_FkParents(cTbl)(cCol).Add(pTbl)
@@ -1078,7 +1090,7 @@ Imports System.Text.RegularExpressions
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
-			If m_FkParents.TryGetValue(tbl, fks) Then
+			If m_LinkParents.TryGetValue(tbl, fks) Then
 				For Each pkc In pk
 					Dim parents As HashSet(Of String) = Nothing
 					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
@@ -1416,6 +1428,8 @@ Imports System.Text.RegularExpressions
 	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 	' table -> column -> parent tables
 	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' all relations incl. M:N ones (link table columns are registered as M:N relations)
+	Private m_LinkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
 	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 
@@ -1485,7 +1499,7 @@ Imports System.Text.RegularExpressions
 	Private Sub LoadMetadata()
 		' the template is applied twice (preview + save) on the same instance: start clean
 		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
-		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_LinkParents.Clear() : m_DynParents.Clear()
 		Dim dbCon As IConnection = DbSession.GetConnection()
 		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
 			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
@@ -1507,11 +1521,15 @@ Imports System.Text.RegularExpressions
 			Integer.TryParse(GetStr(e, "MinLen"), minLen)
 			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
 		Next
-		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", Nothing, "UID_ChildColumn", "UID_ParentColumn", "IsMNRelation")
 			Dim cTbl As String = Nothing, pTbl As String = Nothing
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
 			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_LinkParents.ContainsKey(cTbl) Then m_LinkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_LinkParents(cTbl).ContainsKey(cCol) Then m_LinkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_LinkParents(cTbl)(cCol).Add(pTbl)
+			If String.Equals(GetStr(e, "IsMNRelation"), "True", StringComparison.OrdinalIgnoreCase) Then Continue For
 			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 			m_FkParents(cTbl)(cCol).Add(pTbl)
@@ -1733,7 +1751,7 @@ Imports System.Text.RegularExpressions
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
-			If m_FkParents.TryGetValue(tbl, fks) Then
+			If m_LinkParents.TryGetValue(tbl, fks) Then
 				For Each pkc In pk
 					Dim parents As HashSet(Of String) = Nothing
 					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
@@ -2071,6 +2089,8 @@ Imports System.Text.RegularExpressions
 	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 	' table -> column -> parent tables
 	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' all relations incl. M:N ones (link table columns are registered as M:N relations)
+	Private m_LinkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
 	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 
@@ -2140,7 +2160,7 @@ Imports System.Text.RegularExpressions
 	Private Sub LoadMetadata()
 		' the template is applied twice (preview + save) on the same instance: start clean
 		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
-		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_LinkParents.Clear() : m_DynParents.Clear()
 		Dim dbCon As IConnection = DbSession.GetConnection()
 		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
 			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
@@ -2162,11 +2182,15 @@ Imports System.Text.RegularExpressions
 			Integer.TryParse(GetStr(e, "MinLen"), minLen)
 			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
 		Next
-		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", Nothing, "UID_ChildColumn", "UID_ParentColumn", "IsMNRelation")
 			Dim cTbl As String = Nothing, pTbl As String = Nothing
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
 			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_LinkParents.ContainsKey(cTbl) Then m_LinkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_LinkParents(cTbl).ContainsKey(cCol) Then m_LinkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_LinkParents(cTbl)(cCol).Add(pTbl)
+			If String.Equals(GetStr(e, "IsMNRelation"), "True", StringComparison.OrdinalIgnoreCase) Then Continue For
 			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 			m_FkParents(cTbl)(cCol).Add(pTbl)
@@ -2388,7 +2412,7 @@ Imports System.Text.RegularExpressions
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
-			If m_FkParents.TryGetValue(tbl, fks) Then
+			If m_LinkParents.TryGetValue(tbl, fks) Then
 				For Each pkc In pk
 					Dim parents As HashSet(Of String) = Nothing
 					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
@@ -2726,6 +2750,8 @@ Imports System.Text.RegularExpressions
 	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 	' table -> column -> parent tables
 	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' all relations incl. M:N ones (link table columns are registered as M:N relations)
+	Private m_LinkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
 	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 
@@ -2795,7 +2821,7 @@ Imports System.Text.RegularExpressions
 	Private Sub LoadMetadata()
 		' the template is applied twice (preview + save) on the same instance: start clean
 		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
-		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_LinkParents.Clear() : m_DynParents.Clear()
 		Dim dbCon As IConnection = DbSession.GetConnection()
 		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
 			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
@@ -2817,11 +2843,15 @@ Imports System.Text.RegularExpressions
 			Integer.TryParse(GetStr(e, "MinLen"), minLen)
 			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
 		Next
-		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", Nothing, "UID_ChildColumn", "UID_ParentColumn", "IsMNRelation")
 			Dim cTbl As String = Nothing, pTbl As String = Nothing
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
 			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_LinkParents.ContainsKey(cTbl) Then m_LinkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_LinkParents(cTbl).ContainsKey(cCol) Then m_LinkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_LinkParents(cTbl)(cCol).Add(pTbl)
+			If String.Equals(GetStr(e, "IsMNRelation"), "True", StringComparison.OrdinalIgnoreCase) Then Continue For
 			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 			m_FkParents(cTbl)(cCol).Add(pTbl)
@@ -3043,7 +3073,7 @@ Imports System.Text.RegularExpressions
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
-			If m_FkParents.TryGetValue(tbl, fks) Then
+			If m_LinkParents.TryGetValue(tbl, fks) Then
 				For Each pkc In pk
 					Dim parents As HashSet(Of String) = Nothing
 					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
@@ -3381,6 +3411,8 @@ Imports System.Text.RegularExpressions
 	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 	' table -> column -> parent tables
 	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' all relations incl. M:N ones (link table columns are registered as M:N relations)
+	Private m_LinkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
 	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 
@@ -3450,7 +3482,7 @@ Imports System.Text.RegularExpressions
 	Private Sub LoadMetadata()
 		' the template is applied twice (preview + save) on the same instance: start clean
 		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
-		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_LinkParents.Clear() : m_DynParents.Clear()
 		Dim dbCon As IConnection = DbSession.GetConnection()
 		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
 			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
@@ -3472,11 +3504,15 @@ Imports System.Text.RegularExpressions
 			Integer.TryParse(GetStr(e, "MinLen"), minLen)
 			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
 		Next
-		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", Nothing, "UID_ChildColumn", "UID_ParentColumn", "IsMNRelation")
 			Dim cTbl As String = Nothing, pTbl As String = Nothing
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
 			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_LinkParents.ContainsKey(cTbl) Then m_LinkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_LinkParents(cTbl).ContainsKey(cCol) Then m_LinkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_LinkParents(cTbl)(cCol).Add(pTbl)
+			If String.Equals(GetStr(e, "IsMNRelation"), "True", StringComparison.OrdinalIgnoreCase) Then Continue For
 			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 			m_FkParents(cTbl)(cCol).Add(pTbl)
@@ -3698,7 +3734,7 @@ Imports System.Text.RegularExpressions
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
-			If m_FkParents.TryGetValue(tbl, fks) Then
+			If m_LinkParents.TryGetValue(tbl, fks) Then
 				For Each pkc In pk
 					Dim parents As HashSet(Of String) = Nothing
 					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
@@ -4036,6 +4072,8 @@ Imports System.Text.RegularExpressions
 	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 	' table -> column -> parent tables
 	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' all relations incl. M:N ones (link table columns are registered as M:N relations)
+	Private m_LinkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
 	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 
@@ -4105,7 +4143,7 @@ Imports System.Text.RegularExpressions
 	Private Sub LoadMetadata()
 		' the template is applied twice (preview + save) on the same instance: start clean
 		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
-		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_LinkParents.Clear() : m_DynParents.Clear()
 		Dim dbCon As IConnection = DbSession.GetConnection()
 		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
 			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
@@ -4127,11 +4165,15 @@ Imports System.Text.RegularExpressions
 			Integer.TryParse(GetStr(e, "MinLen"), minLen)
 			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
 		Next
-		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", Nothing, "UID_ChildColumn", "UID_ParentColumn", "IsMNRelation")
 			Dim cTbl As String = Nothing, pTbl As String = Nothing
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
 			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_LinkParents.ContainsKey(cTbl) Then m_LinkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_LinkParents(cTbl).ContainsKey(cCol) Then m_LinkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_LinkParents(cTbl)(cCol).Add(pTbl)
+			If String.Equals(GetStr(e, "IsMNRelation"), "True", StringComparison.OrdinalIgnoreCase) Then Continue For
 			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 			m_FkParents(cTbl)(cCol).Add(pTbl)
@@ -4353,7 +4395,7 @@ Imports System.Text.RegularExpressions
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
-			If m_FkParents.TryGetValue(tbl, fks) Then
+			If m_LinkParents.TryGetValue(tbl, fks) Then
 				For Each pkc In pk
 					Dim parents As HashSet(Of String) = Nothing
 					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
@@ -4691,6 +4733,8 @@ Imports System.Text.RegularExpressions
 	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 	' table -> column -> parent tables
 	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' all relations incl. M:N ones (link table columns are registered as M:N relations)
+	Private m_LinkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
 	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 
@@ -4760,7 +4804,7 @@ Imports System.Text.RegularExpressions
 	Private Sub LoadMetadata()
 		' the template is applied twice (preview + save) on the same instance: start clean
 		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
-		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_LinkParents.Clear() : m_DynParents.Clear()
 		Dim dbCon As IConnection = DbSession.GetConnection()
 		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
 			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
@@ -4782,11 +4826,15 @@ Imports System.Text.RegularExpressions
 			Integer.TryParse(GetStr(e, "MinLen"), minLen)
 			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
 		Next
-		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", Nothing, "UID_ChildColumn", "UID_ParentColumn", "IsMNRelation")
 			Dim cTbl As String = Nothing, pTbl As String = Nothing
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
 			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_LinkParents.ContainsKey(cTbl) Then m_LinkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_LinkParents(cTbl).ContainsKey(cCol) Then m_LinkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_LinkParents(cTbl)(cCol).Add(pTbl)
+			If String.Equals(GetStr(e, "IsMNRelation"), "True", StringComparison.OrdinalIgnoreCase) Then Continue For
 			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 			m_FkParents(cTbl)(cCol).Add(pTbl)
@@ -5008,7 +5056,7 @@ Imports System.Text.RegularExpressions
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
-			If m_FkParents.TryGetValue(tbl, fks) Then
+			If m_LinkParents.TryGetValue(tbl, fks) Then
 				For Each pkc In pk
 					Dim parents As HashSet(Of String) = Nothing
 					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
@@ -5346,6 +5394,8 @@ Imports System.Text.RegularExpressions
 	Private m_MandatoryColumns As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 	' table -> column -> parent tables
 	Private m_FkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
+	' all relations incl. M:N ones (link table columns are registered as M:N relations)
+	Private m_LinkParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 	' dynamic foreign keys (ObjectKey columns): table -> column -> tables the key may point to
 	Private m_DynParents As New Dictionary(Of String, Dictionary(Of String, HashSet(Of String)))(StringComparer.OrdinalIgnoreCase)
 
@@ -5415,7 +5465,7 @@ Imports System.Text.RegularExpressions
 	Private Sub LoadMetadata()
 		' the template is applied twice (preview + save) on the same instance: start clean
 		m_TableByUid.Clear() : m_ColTable.Clear() : m_ColName.Clear() : m_PkColumns.Clear()
-		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_DynParents.Clear()
+		m_CryptedColumns.Clear() : m_MandatoryColumns.Clear() : m_FkParents.Clear() : m_LinkParents.Clear() : m_DynParents.Clear()
 		Dim dbCon As IConnection = DbSession.GetConnection()
 		For Each e As IColElem In LoadCol(dbCon, "DialogTable", Nothing, "UID_DialogTable", "TableName")
 			m_TableByUid(GetStr(e, "UID_DialogTable")) = GetStr(e, "TableName")
@@ -5437,11 +5487,15 @@ Imports System.Text.RegularExpressions
 			Integer.TryParse(GetStr(e, "MinLen"), minLen)
 			If minLen > 0 Then m_MandatoryColumns(tbl).Add(col)
 		Next
-		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", "IsMNRelation = 0", "UID_ChildColumn", "UID_ParentColumn")
+		For Each e As IColElem In LoadCol(dbCon, "QBMRelation", Nothing, "UID_ChildColumn", "UID_ParentColumn", "IsMNRelation")
 			Dim cTbl As String = Nothing, pTbl As String = Nothing
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ChildColumn"), cTbl) Then Continue For
 			If Not m_ColTable.TryGetValue(GetStr(e, "UID_ParentColumn"), pTbl) Then Continue For
 			Dim cCol As String = m_ColName(GetStr(e, "UID_ChildColumn"))
+			If Not m_LinkParents.ContainsKey(cTbl) Then m_LinkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+			If Not m_LinkParents(cTbl).ContainsKey(cCol) Then m_LinkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+			m_LinkParents(cTbl)(cCol).Add(pTbl)
+			If String.Equals(GetStr(e, "IsMNRelation"), "True", StringComparison.OrdinalIgnoreCase) Then Continue For
 			If Not m_FkParents.ContainsKey(cTbl) Then m_FkParents(cTbl) = New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
 			If Not m_FkParents(cTbl).ContainsKey(cCol) Then m_FkParents(cTbl)(cCol) = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 			m_FkParents(cTbl)(cCol).Add(pTbl)
@@ -5663,7 +5717,7 @@ Imports System.Text.RegularExpressions
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
-			If m_FkParents.TryGetValue(tbl, fks) Then
+			If m_LinkParents.TryGetValue(tbl, fks) Then
 				For Each pkc In pk
 					Dim parents As HashSet(Of String) = Nothing
 					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
