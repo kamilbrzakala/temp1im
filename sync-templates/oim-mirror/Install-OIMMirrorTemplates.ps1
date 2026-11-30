@@ -405,7 +405,7 @@ Imports System.Text.RegularExpressions
 		End If
 	End Sub
 
-	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType, rightSchema As ISchema) As String
 		Dim parts As New List(Of String)
 		Dim pk As List(Of String) = Nothing
 		m_PkColumns.TryGetValue(tbl, pk)
@@ -420,6 +420,22 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
+			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+			If m_FkParents.TryGetValue(tbl, fks) Then
+				For Each pkc In pk
+					Dim parents As HashSet(Of String) = Nothing
+					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
+					Dim par = parents.First()
+					Dim ppk As List(Of String) = Nothing
+					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
+					Dim parType = FindType(rightSchema, par, True)
+					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+				Next
+			End If
+		End If
 		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
 		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
 		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
@@ -472,7 +488,7 @@ Imports System.Text.RegularExpressions
 					End Select
 				Next
 
-				Dim flt = SourceFilter(tbl, rightType)
+				Dim flt = SourceFilter(tbl, rightType, rightSchema)
 				If isMain OrElse refsHere.Count > 0 Then
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
@@ -1043,7 +1059,7 @@ Imports System.Text.RegularExpressions
 		End If
 	End Sub
 
-	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType, rightSchema As ISchema) As String
 		Dim parts As New List(Of String)
 		Dim pk As List(Of String) = Nothing
 		m_PkColumns.TryGetValue(tbl, pk)
@@ -1058,6 +1074,22 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
+			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+			If m_FkParents.TryGetValue(tbl, fks) Then
+				For Each pkc In pk
+					Dim parents As HashSet(Of String) = Nothing
+					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
+					Dim par = parents.First()
+					Dim ppk As List(Of String) = Nothing
+					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
+					Dim parType = FindType(rightSchema, par, True)
+					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+				Next
+			End If
+		End If
 		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
 		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
 		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
@@ -1110,7 +1142,7 @@ Imports System.Text.RegularExpressions
 					End Select
 				Next
 
-				Dim flt = SourceFilter(tbl, rightType)
+				Dim flt = SourceFilter(tbl, rightType, rightSchema)
 				If isMain OrElse refsHere.Count > 0 Then
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
@@ -1681,7 +1713,7 @@ Imports System.Text.RegularExpressions
 		End If
 	End Sub
 
-	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType, rightSchema As ISchema) As String
 		Dim parts As New List(Of String)
 		Dim pk As List(Of String) = Nothing
 		m_PkColumns.TryGetValue(tbl, pk)
@@ -1696,6 +1728,22 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
+			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+			If m_FkParents.TryGetValue(tbl, fks) Then
+				For Each pkc In pk
+					Dim parents As HashSet(Of String) = Nothing
+					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
+					Dim par = parents.First()
+					Dim ppk As List(Of String) = Nothing
+					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
+					Dim parType = FindType(rightSchema, par, True)
+					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+				Next
+			End If
+		End If
 		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
 		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
 		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
@@ -1748,7 +1796,7 @@ Imports System.Text.RegularExpressions
 					End Select
 				Next
 
-				Dim flt = SourceFilter(tbl, rightType)
+				Dim flt = SourceFilter(tbl, rightType, rightSchema)
 				If isMain OrElse refsHere.Count > 0 Then
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
@@ -2319,7 +2367,7 @@ Imports System.Text.RegularExpressions
 		End If
 	End Sub
 
-	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType, rightSchema As ISchema) As String
 		Dim parts As New List(Of String)
 		Dim pk As List(Of String) = Nothing
 		m_PkColumns.TryGetValue(tbl, pk)
@@ -2334,6 +2382,22 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
+			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+			If m_FkParents.TryGetValue(tbl, fks) Then
+				For Each pkc In pk
+					Dim parents As HashSet(Of String) = Nothing
+					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
+					Dim par = parents.First()
+					Dim ppk As List(Of String) = Nothing
+					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
+					Dim parType = FindType(rightSchema, par, True)
+					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+				Next
+			End If
+		End If
 		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
 		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
 		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
@@ -2386,7 +2450,7 @@ Imports System.Text.RegularExpressions
 					End Select
 				Next
 
-				Dim flt = SourceFilter(tbl, rightType)
+				Dim flt = SourceFilter(tbl, rightType, rightSchema)
 				If isMain OrElse refsHere.Count > 0 Then
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
@@ -2957,7 +3021,7 @@ Imports System.Text.RegularExpressions
 		End If
 	End Sub
 
-	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType, rightSchema As ISchema) As String
 		Dim parts As New List(Of String)
 		Dim pk As List(Of String) = Nothing
 		m_PkColumns.TryGetValue(tbl, pk)
@@ -2972,6 +3036,22 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
+			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+			If m_FkParents.TryGetValue(tbl, fks) Then
+				For Each pkc In pk
+					Dim parents As HashSet(Of String) = Nothing
+					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
+					Dim par = parents.First()
+					Dim ppk As List(Of String) = Nothing
+					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
+					Dim parType = FindType(rightSchema, par, True)
+					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+				Next
+			End If
+		End If
 		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
 		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
 		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
@@ -3024,7 +3104,7 @@ Imports System.Text.RegularExpressions
 					End Select
 				Next
 
-				Dim flt = SourceFilter(tbl, rightType)
+				Dim flt = SourceFilter(tbl, rightType, rightSchema)
 				If isMain OrElse refsHere.Count > 0 Then
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
@@ -3595,7 +3675,7 @@ Imports System.Text.RegularExpressions
 		End If
 	End Sub
 
-	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType, rightSchema As ISchema) As String
 		Dim parts As New List(Of String)
 		Dim pk As List(Of String) = Nothing
 		m_PkColumns.TryGetValue(tbl, pk)
@@ -3610,6 +3690,22 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
+			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+			If m_FkParents.TryGetValue(tbl, fks) Then
+				For Each pkc In pk
+					Dim parents As HashSet(Of String) = Nothing
+					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
+					Dim par = parents.First()
+					Dim ppk As List(Of String) = Nothing
+					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
+					Dim parType = FindType(rightSchema, par, True)
+					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+				Next
+			End If
+		End If
 		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
 		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
 		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
@@ -3662,7 +3758,7 @@ Imports System.Text.RegularExpressions
 					End Select
 				Next
 
-				Dim flt = SourceFilter(tbl, rightType)
+				Dim flt = SourceFilter(tbl, rightType, rightSchema)
 				If isMain OrElse refsHere.Count > 0 Then
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
@@ -4233,7 +4329,7 @@ Imports System.Text.RegularExpressions
 		End If
 	End Sub
 
-	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType, rightSchema As ISchema) As String
 		Dim parts As New List(Of String)
 		Dim pk As List(Of String) = Nothing
 		m_PkColumns.TryGetValue(tbl, pk)
@@ -4248,6 +4344,22 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
+			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+			If m_FkParents.TryGetValue(tbl, fks) Then
+				For Each pkc In pk
+					Dim parents As HashSet(Of String) = Nothing
+					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
+					Dim par = parents.First()
+					Dim ppk As List(Of String) = Nothing
+					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
+					Dim parType = FindType(rightSchema, par, True)
+					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+				Next
+			End If
+		End If
 		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
 		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
 		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
@@ -4300,7 +4412,7 @@ Imports System.Text.RegularExpressions
 					End Select
 				Next
 
-				Dim flt = SourceFilter(tbl, rightType)
+				Dim flt = SourceFilter(tbl, rightType, rightSchema)
 				If isMain OrElse refsHere.Count > 0 Then
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
@@ -4871,7 +4983,7 @@ Imports System.Text.RegularExpressions
 		End If
 	End Sub
 
-	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType, rightSchema As ISchema) As String
 		Dim parts As New List(Of String)
 		Dim pk As List(Of String) = Nothing
 		m_PkColumns.TryGetValue(tbl, pk)
@@ -4886,6 +4998,22 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
+			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+			If m_FkParents.TryGetValue(tbl, fks) Then
+				For Each pkc In pk
+					Dim parents As HashSet(Of String) = Nothing
+					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
+					Dim par = parents.First()
+					Dim ppk As List(Of String) = Nothing
+					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
+					Dim parType = FindType(rightSchema, par, True)
+					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+				Next
+			End If
+		End If
 		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
 		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
 		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
@@ -4938,7 +5066,7 @@ Imports System.Text.RegularExpressions
 					End Select
 				Next
 
-				Dim flt = SourceFilter(tbl, rightType)
+				Dim flt = SourceFilter(tbl, rightType, rightSchema)
 				If isMain OrElse refsHere.Count > 0 Then
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
@@ -5509,7 +5637,7 @@ Imports System.Text.RegularExpressions
 		End If
 	End Sub
 
-	Private Function SourceFilter(tbl As String, rightType As ISchemaType) As String
+	Private Function SourceFilter(tbl As String, rightType As ISchemaType, rightSchema As ISchema) As String
 		Dim parts As New List(Of String)
 		Dim pk As List(Of String) = Nothing
 		m_PkColumns.TryGetValue(tbl, pk)
@@ -5524,6 +5652,22 @@ Imports System.Text.RegularExpressions
 			End If
 		End If
 		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' link tables: skip rows whose parent is marked for deletion in the source (the parent itself is not copied)
+		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
+			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
+			If m_FkParents.TryGetValue(tbl, fks) Then
+				For Each pkc In pk
+					Dim parents As HashSet(Of String) = Nothing
+					If Not fks.TryGetValue(pkc, parents) OrElse parents.Count <> 1 Then Continue For
+					Dim par = parents.First()
+					Dim ppk As List(Of String) = Nothing
+					If Not m_PkColumns.TryGetValue(par, ppk) OrElse ppk.Count <> 1 Then Continue For
+					Dim parType = FindType(rightSchema, par, True)
+					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0)", pkc, ppk(0), par))
+				Next
+			End If
+		End If
 		' assignments / memberships: only direct ones (bit 1). Inherited and dynamic ones are recalculated by v10 itself.
 		If FindProperty(rightType, "XOrigin") IsNot Nothing Then parts.Add("XOrigin & 1 = 1")
 		If m_ExtraFilters.ContainsKey(tbl) Then parts.Add("(" & m_ExtraFilters(tbl) & ")")
@@ -5576,7 +5720,7 @@ Imports System.Text.RegularExpressions
 					End Select
 				Next
 
-				Dim flt = SourceFilter(tbl, rightType)
+				Dim flt = SourceFilter(tbl, rightType, rightSchema)
 				If isMain OrElse refsHere.Count > 0 Then
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
