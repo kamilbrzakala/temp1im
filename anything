@@ -1,12 +1,13 @@
-SELECT b.UID_TSBAccountDef, b.UID_TSBBehavior, d.Ident_TSBAccountDef
-FROM TSBAccountDefHasBehavior b
-LEFT JOIN TSBAccountDef d ON d.UID_TSBAccountDef = b.UID_TSBAccountDef
-WHERE b.UID_TSBAccountDef IN ('68f479a2-166e-4104-88b1-eb34779e6381',
-                              '7e0f6826-e714-4bb9-a2bb-0875103736ef',
-                              '9abc25fc-ad97-4f50-9d60-c03a16be4725');
+-- 1. groups whose UID is not a valid UID
+SELECT g.UID_UNSGroupB, g.cn, r.Ident_UNSRoot
+FROM UNSGroupB g JOIN UNSRootB r ON r.UID_UNSRootB = g.UID_UNSRootB
+WHERE g.XMarkedForDeletion = 0
+  AND TRY_CONVERT(uniqueidentifier, g.UID_UNSGroupB) IS NULL
+  AND g.UID_UNSGroupB NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%';
 
-DELETE b FROM TSBAccountDefHasBehavior b
-WHERE b.UID_TSBAccountDef IN ('68f479a2-166e-4104-88b1-eb34779e6381',
-                              '7e0f6826-e714-4bb9-a2bb-0875103736ef',
-                              '9abc25fc-ad97-4f50-9d60-c03a16be4725')
-  AND NOT EXISTS (SELECT 1 FROM TSBAccountDef d WHERE d.UID_TSBAccountDef = b.UID_TSBAccountDef);
+-- 2. accounts with a duplicate DN
+SELECT DistinguishedName, COUNT(*) AS N, STRING_AGG(cn, ' | ') AS Accounts
+FROM UNSAccountB
+WHERE XMarkedForDeletion = 0
+GROUP BY DistinguishedName
+HAVING COUNT(*) > 1;
