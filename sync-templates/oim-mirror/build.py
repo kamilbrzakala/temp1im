@@ -51,6 +51,8 @@ EXTRA_FILTERS = {
     'ADSGroup': "LEN(cn) <= 64",
     # app-scoped role assignments: the scope cannot be written by the synchronization, they come with the first Entra ID sync
     'AADScopedRLAsgn': "ObjectKeyAppScope IS NULL",
+    # v10 checks the UID format: some connectors used the group name as UID (Nexpose, Tripwire, S2)
+    'UNSGroupB': "TRY_CONVERT(uniqueidentifier, UID_UNSGroupB) IS NOT NULL OR UID_UNSGroupB LIKE '[A-Z][A-Z0-9][A-Z0-9]-%'",
     'UNSRootB': "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')",
 }
 
