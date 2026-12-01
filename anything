@@ -1,13 +1,25 @@
--- 1. groups whose UID is not a valid UID
-SELECT g.UID_UNSGroupB, g.cn, r.Ident_UNSRoot
-FROM UNSGroupB g JOIN UNSRootB r ON r.UID_UNSRootB = g.UID_UNSRootB
-WHERE g.XMarkedForDeletion = 0
-  AND TRY_CONVERT(uniqueidentifier, g.UID_UNSGroupB) IS NULL
-  AND g.UID_UNSGroupB NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%';
+ADS_PersonHasTSBAccountDef_Autocreate_ADSAccount
+ADS_PersonHasTSBAccountDef_Autocreate_ADSContact
+TSB_PersonHasTSBAccountDef_Autocreate_UNSAccountB
+AAD_PersonHasTSBAccountDef_AutoCreate_AADUser
 
--- 2. accounts with a duplicate DN
-SELECT DistinguishedName, COUNT(*) AS N, STRING_AGG(cn, ' | ') AS Accounts
-FROM UNSAccountB
-WHERE XMarkedForDeletion = 0
-GROUP BY DistinguishedName
-HAVING COUNT(*) > 1;
+
+SELECT COUNT(*) AS DBQueueOpen FROM QBMDBQueueCurrent;
+
+SELECT 'ADSAccount' AS T, XUserInserted, COUNT(*) AS N, MIN(XDateInserted) AS FirstIns, MAX(XDateInserted) AS LastIns FROM ADSAccount  GROUP BY XUserInserted
+UNION ALL SELECT 'ADSContact', XUserInserted, COUNT(*), MIN(XDateInserted), MAX(XDateInserted) FROM ADSContact  GROUP BY XUserInserted
+UNION ALL SELECT 'UNSAccountB', XUserInserted, COUNT(*), MIN(XDateInserted), MAX(XDateInserted) FROM UNSAccountB GROUP BY XUserInserted
+UNION ALL SELECT 'AADUser',    XUserInserted, COUNT(*), MIN(XDateInserted), MAX(XDateInserted) FROM AADUser     GROUP BY XUserInserted
+ORDER BY T, XUserInserted;
+
+
+SELECT COUNT(*) AS AssignmentsWithoutAccount
+FROM PersonHasTSBAccountDef h
+WHERE NOT EXISTS (SELECT 1 FROM ADSAccount a  WHERE a.UID_Person = h.UID_Person AND a.UID_TSBAccountDef = h.UID_TSBAccountDef)
+  AND NOT EXISTS (SELECT 1 FROM UNSAccountB a WHERE a.UID_Person = h.UID_Person AND a.UID_TSBAccountDef = h.UID_TSBAccountDef)
+  AND NOT EXISTS (SELECT 1 FROM AADUser a     WHERE a.UID_Person = h.UID_Person AND a.UID_TSBAccountDef = h.UID_TSBAccountDef);
+
+
+SELECT 'ADSAccount' AS T, COUNT(*) AS ChangedNotBySync FROM ADSAccount  WHERE XUserUpdated <> 'Synchronization' AND XDateUpdated > '2026-12-01'
+UNION ALL SELECT 'UNSAccountB', COUNT(*) FROM UNSAccountB WHERE XUserUpdated <> 'Synchronization' AND XDateUpdated > '2026-12-01'
+UNION ALL SELECT 'AADUser',     COUNT(*) FROM AADUser     WHERE XUserUpdated <> 'Synchronization' AND XDateUpdated > '2026-12-01';
