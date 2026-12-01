@@ -32,7 +32,8 @@ LAYERS = [
     ('UNS', ['UNSItemB', 'UNSGroupB', 'UNSGroupBInUNSGroupB', 'UNSAccountB',
              'UNSAccountBInUNSGroupB', 'UNSAccountBHasUNSItemB', 'UNSGroupBHasUnsItemB']),
     # Entra ID: main objects first, then every other AAD table (memberships, plans, roles, ...)
-    ('AAD', ['AADServicePlan', 'AADDirectoryRole', 'AADGroup', 'AADUser', 're:^AAD.+$']),
+    # AADUserIdentity is created by v10 itself for every user account, so it is not copied
+    ('AAD', ['AADServicePlan', 'AADDirectoryRole', 'AADGroup', 'AADUser', 're:^AAD(?!UserIdentity$).+$']),
     # dynamic roles can point to any role type incl. IT Shop nodes (ObjectKeyBaseTree, mandatory)
     ('ASSIGN', ['DynamicGroup', 're:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$',
                 'PersonHasESet', 'PersonHasQERResource', 'PersonHasQERReuse', 'PersonHasQERReuseUS', 'PersonHasQERAssign',
@@ -48,6 +49,8 @@ EXTRA_FILTERS = {
                     " WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')",
     # v10 allows max. 64 characters (9.2 has longer names of deprovisioned groups)
     'ADSGroup': "LEN(cn) <= 64",
+    # app-scoped role assignments: the scope cannot be written by the synchronization, they come with the first Entra ID sync
+    'AADScopedRLAsgn': "ObjectKeyAppScope IS NULL",
     'UNSRootB': "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')",
 }
 
