@@ -1,25 +1,12 @@
-ADS_PersonHasTSBAccountDef_Autocreate_ADSAccount
-ADS_PersonHasTSBAccountDef_Autocreate_ADSContact
-TSB_PersonHasTSBAccountDef_Autocreate_UNSAccountB
-AAD_PersonHasTSBAccountDef_AutoCreate_AADUser
-
-
-SELECT COUNT(*) AS DBQueueOpen FROM QBMDBQueueCurrent;
-
-SELECT 'ADSAccount' AS T, XUserInserted, COUNT(*) AS N, MIN(XDateInserted) AS FirstIns, MAX(XDateInserted) AS LastIns FROM ADSAccount  GROUP BY XUserInserted
-UNION ALL SELECT 'ADSContact', XUserInserted, COUNT(*), MIN(XDateInserted), MAX(XDateInserted) FROM ADSContact  GROUP BY XUserInserted
-UNION ALL SELECT 'UNSAccountB', XUserInserted, COUNT(*), MIN(XDateInserted), MAX(XDateInserted) FROM UNSAccountB GROUP BY XUserInserted
-UNION ALL SELECT 'AADUser',    XUserInserted, COUNT(*), MIN(XDateInserted), MAX(XDateInserted) FROM AADUser     GROUP BY XUserInserted
-ORDER BY T, XUserInserted;
-
-
-SELECT COUNT(*) AS AssignmentsWithoutAccount
-FROM PersonHasTSBAccountDef h
-WHERE NOT EXISTS (SELECT 1 FROM ADSAccount a  WHERE a.UID_Person = h.UID_Person AND a.UID_TSBAccountDef = h.UID_TSBAccountDef)
-  AND NOT EXISTS (SELECT 1 FROM UNSAccountB a WHERE a.UID_Person = h.UID_Person AND a.UID_TSBAccountDef = h.UID_TSBAccountDef)
-  AND NOT EXISTS (SELECT 1 FROM AADUser a     WHERE a.UID_Person = h.UID_Person AND a.UID_TSBAccountDef = h.UID_TSBAccountDef);
-
-
-SELECT 'ADSAccount' AS T, COUNT(*) AS ChangedNotBySync FROM ADSAccount  WHERE XUserUpdated <> 'Synchronization' AND XDateUpdated > '2026-12-01'
-UNION ALL SELECT 'UNSAccountB', COUNT(*) FROM UNSAccountB WHERE XUserUpdated <> 'Synchronization' AND XDateUpdated > '2026-12-01'
-UNION ALL SELECT 'AADUser',     COUNT(*) FROM AADUser     WHERE XUserUpdated <> 'Synchronization' AND XDateUpdated > '2026-12-01';
+SELECT 'IF NOT EXISTS (SELECT 1 FROM QBMColumnLimitedValue WHERE UID_QBMColumnLimitedValue = ''' + v.UID_QBMColumnLimitedValue + ''') '
+     + 'INSERT INTO QBMColumnLimitedValue (UID_QBMColumnLimitedValue, UID_DialogColumn, KeyValue, KeyDisplay, OrderNumber, IsInActive, XObjectKey, XMarkedForDeletion, XDateInserted, XDateUpdated, XUserInserted, XUserUpdated) VALUES ('''
+     + v.UID_QBMColumnLimitedValue + ''', ''' + v.UID_DialogColumn + ''', N''' + REPLACE(v.KeyValue, '''', '''''') + ''', N'''
+     + REPLACE(ISNULL(v.KeyDisplay, ''), '''', '''''') + ''', ' + CAST(ISNULL(v.OrderNumber, 0) AS varchar(10)) + ', '
+     + CAST(ISNULL(v.IsInActive, 0) AS varchar(1)) + ', ''' + v.XObjectKey + ''', 0, GETUTCDATE(), GETUTCDATE(), ''viadmin'', ''viadmin'');'
+     AS Stmt, t.TableName, v.KeyValue
+FROM QBMColumnLimitedValue v
+JOIN DialogColumn d ON d.UID_DialogColumn = v.UID_DialogColumn
+JOIN DialogTable t  ON t.UID_DialogTable  = d.UID_DialogTable
+WHERE d.ColumnName = 'ImportSource'
+  AND (v.UID_QBMColumnLimitedValue NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR v.UID_QBMColumnLimitedValue LIKE 'CCC-%')
+ORDER BY t.TableName, v.KeyValue;
