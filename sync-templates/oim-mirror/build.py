@@ -33,7 +33,9 @@ LAYERS = [
              'UNSAccountBInUNSGroupB', 'UNSAccountBHasUNSItemB', 'UNSGroupBHasUnsItemB']),
     # Entra ID: main objects first, then every other AAD table (memberships, plans, roles, ...)
     # AADUserIdentity is created by v10 itself for every user account, so it is not copied
-    ('AAD', ['AADServicePlan', 'AADDirectoryRole', 'AADGroup', 'AADUser', 're:^AAD(?!UserIdentity$).+$']),
+    ('AAD', ['AADServicePlan', 'AADDirectoryRole', 'AADGroup', 'AADUser',
+             'AADApplication', 'AADServicePrincipal', 'AADAppRole', 'AADAppRoleAssignment',   # app roles need their service principal (mandatory)
+             're:^AAD(?!UserIdentity$).+$']),
     # dynamic roles can point to any role type incl. IT Shop nodes (ObjectKeyBaseTree, mandatory)
     ('ASSIGN', ['DynamicGroup', 're:^PersonIn(Department|Locality|ProfitCenter|Org|AERole|ITShopOrg)$',
                 'PersonHasESet', 'PersonHasQERResource', 'PersonHasQERReuse', 'PersonHasQERReuseUS', 'PersonHasQERAssign',
