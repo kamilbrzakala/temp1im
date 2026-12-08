@@ -1,12 +1,41 @@
-SELECT 'IF NOT EXISTS (SELECT 1 FROM QBMColumnLimitedValue WHERE UID_QBMColumnLimitedValue = ''' + v.UID_QBMColumnLimitedValue + ''') '
-     + 'INSERT INTO QBMColumnLimitedValue (UID_QBMColumnLimitedValue, UID_DialogColumn, KeyValue, KeyDisplay, OrderNumber, IsInActive, XObjectKey, XMarkedForDeletion, XDateInserted, XDateUpdated, XUserInserted, XUserUpdated) VALUES ('''
-     + v.UID_QBMColumnLimitedValue + ''', ''' + v.UID_DialogColumn + ''', N''' + REPLACE(v.KeyValue, '''', '''''') + ''', N'''
-     + REPLACE(ISNULL(v.KeyDisplay, ''), '''', '''''') + ''', ' + CAST(ISNULL(v.OrderNumber, 0) AS varchar(10)) + ', '
-     + CAST(ISNULL(v.IsInActive, 0) AS varchar(1)) + ', ''' + v.XObjectKey + ''', 0, GETUTCDATE(), GETUTCDATE(), ''viadmin'', ''viadmin'');'
-     AS Stmt, t.TableName, v.KeyValue
-FROM QBMColumnLimitedValue v
-JOIN DialogColumn d ON d.UID_DialogColumn = v.UID_DialogColumn
-JOIN DialogTable t  ON t.UID_DialogTable  = d.UID_DialogTable
-WHERE d.ColumnName = 'ImportSource'
-  AND (v.UID_QBMColumnLimitedValue NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR v.UID_QBMColumnLimitedValue LIKE 'CCC-%')
-ORDER BY t.TableName, v.KeyValue;
+1. Find the run:
+
+sql
+SELECT TOP 10 UID_DPRJournal, ProjectionConfigDisplay, ProjectionStartInfoDisplay, ProjectionState,
+       CreationTime, CompletionTime
+FROM DPRJournal
+ORDER BY CreationTime DESC;
+
+Take the UID_DPRJournal of the step 2 run (12/7/2026, 4:57 PM).
+
+2. Errors grouped by cause. This is usually the most useful view:
+
+sql
+DECLARE @j varchar(38) = '<UID_DPRJournal>';
+
+SELECT ProjectionStepDisplay, LEFT(Reason, 300) AS Reason, COUNT(*) AS N
+FROM DPRJournalFailure
+WHERE UID_DPRJournal = @j
+GROUP BY ProjectionStepDisplay, LEFT(Reason, 300)
+ORDER BY N DESC;
+
+3. All failed objects with their full reason:
+
+sql
+SELECT ProjectionStepDisplay, ObjectState, ObjectDisplay, Reason
+FROM DPRJournalFailure
+WHERE UID_DPRJournal = @j
+ORDER BY ProjectionStepDisplay, ObjectDisplay;
+
+4. Counts per step and run messages (the "Processing summary" part of the report):
+
+sql
+SELECT SchemaTypeName, Method, ObjectState, COUNT(*) AS N
+FROM DPRJournalObject
+WHERE UID_DPRJournal = @j
+GROUP BY SchemaTypeName, Method, ObjectState;
+
+SELECT SequenceNumber, MessageType, MessageContext, MessageString
+FROM DPRJournalMessage
+WHERE UID_DPRJournal = @j
+ORDER BY SequenceNumber;
