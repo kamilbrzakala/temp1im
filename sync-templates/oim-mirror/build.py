@@ -49,6 +49,8 @@ EXTRA_FILTERS = {
     # also skip customer types whose identifier is taken by a shipped type (e.g. own 'SCIM' vs 'SCIM Interface')
     'DPRNameSpace': "Ident_DPRNameSpace <> 'OIMMIRROR' AND Ident_DPRNameSpace NOT IN (SELECT s.Ident_DPRNameSpace FROM DPRNameSpace s"
                     " WHERE s.UID_DPRNameSpace LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' AND s.UID_DPRNameSpace NOT LIKE 'CCC-%')",
+    # outstanding departments are not copied (identities in them come without a department, see SPLITS)
+    'Department': "XMarkedForDeletion = 0",
     # v10 allows max. 64 characters (9.2 has longer names of deprovisioned groups)
     'ADSGroup': "LEN(cn) <= 64",
     # app-scoped role assignments: the scope cannot be written by the synchronization, they come with the first Entra ID sync
@@ -57,6 +59,13 @@ EXTRA_FILTERS = {
     'UNSGroupB': "TRY_CONVERT(uniqueidentifier, UID_UNSGroupB) IS NOT NULL OR UID_UNSGroupB LIKE '[A-Z][A-Z0-9][A-Z0-9]-%'",
     'UNSRootB': "UID_DPRNameSpace NOT IN (SELECT UID_DPRNameSpace FROM DPRNameSpace WHERE Ident_DPRNameSpace = 'OIMMIRROR')",
 }
+
+# identities whose department is outstanding in v9.2 are loaded without a department
+DEPT_ACTIVE = "UID_Department IN (SELECT UID_Department FROM Department WHERE XMarkedForDeletion = 0)"
+SPLITS = [
+    ('Person', 'Person_DepartmentActive', '', "UID_Department IS NULL OR " + DEPT_ACTIVE),
+    ('Person', 'Person_DepartmentOutstanding', 'UID_Department', "UID_Department IS NOT NULL AND UID_Department NOT IN (SELECT UID_Department FROM Department WHERE XMarkedForDeletion = 0)"),
+]
 
 RECIPES = [
     dict(uid='CCC-0D1A2B3C4D5E4F60A1B2C3D4E5F6071A', key='BASE',   name='1 Base data'),
@@ -76,6 +85,7 @@ def vbstr(x):
 
 
 layers_vb = '{' + ', '.join(vbstr(k + '|' + ';'.join(e)) for k, e in LAYERS) + '}'
+splits_vb = '{' + ', '.join(vbstr('|'.join(x)) for x in SPLITS) + '}'
 filters_vb = (' From {' + ', '.join('{' + vbstr(k) + ', ' + vbstr(v) + '}' for k, v in EXTRA_FILTERS.items()) + '}') if EXTRA_FILTERS else ''
 
 for r in RECIPES:
@@ -83,8 +93,9 @@ for r in RECIPES:
                 .replace('{{{LAYERS}}}', layers_vb)
                 
                 .replace('{{DIRECT_ONLY}}', 'True' if r.get('direct') else 'False')
-                .replace('{{FILTER_INIT}}', filters_vb))
-    assert not any(p in code for p in ['{{RECIPE', '{{{LAYERS', '{{DIRECT', '{{FILTER'])
+                .replace('{{FILTER_INIT}}', filters_vb)
+                .replace('{{{SPLITS}}}', splits_vb))
+    assert not any(p in code for p in ['{{RECIPE', '{{{LAYERS', '{{DIRECT', '{{FILTER', '{{{SPLITS'])
     r['code'] = code
     r['file'] = 'CCC-OIMMirror-%s.vb' % r['key']
     open(os.path.join(here, r['file']), 'w').write(code)

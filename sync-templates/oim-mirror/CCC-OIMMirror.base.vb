@@ -47,6 +47,9 @@ Imports System.Text.RegularExpressions
 	' global order: "LAYERKEY|entry;entry;re:regex"
 	Private ReadOnly m_Layers As String() = {{{LAYERS}}}
 	Private Const m_DirectOnly As Boolean = {{DIRECT_ONLY}}
+	' one table loaded through several schema classes of the v9.2 side, each with its own mapping:
+	' "table|class name|columns left out (;)|SQL filter of the class"
+	Private ReadOnly m_Splits As String() = {{{SPLITS}}}
 	' table -> extra SQL condition on the v9.2 side
 	Private ReadOnly m_ExtraFilters As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase){{FILTER_INIT}}
 
@@ -477,7 +480,40 @@ Imports System.Text.RegularExpressions
 					If flt.Length > 0 Then m_FilteredRightTypes(rightType.Name) = flt
 				End If
 
-				If isMain Then
+				Dim splits = m_Splits.Select(Function(x) x.Split(New Char() {"|"c}, 4)).Where(Function(x) x.Length = 4 AndAlso String.Equals(x(0), tbl, StringComparison.OrdinalIgnoreCase)).ToList()
+				If isMain AndAlso splits.Count > 0 Then
+					' one mapping per schema class; the first one keeps the table name
+					Dim first As Boolean = True
+					For Each sp In splits
+						Dim clsName As String = sp(1)
+						Dim leaveOut As New HashSet(Of String)(sp(2).Split(New Char() {";"c}, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase)
+						Dim cls As ISchemaClass = Nothing
+						For Each c As ISchemaClass In rightType.Classes
+							If String.Equals(c.Name, clsName, StringComparison.OrdinalIgnoreCase) Then cls = c
+						Next
+						If cls Is Nothing Then
+							Dim gcls = New GenericSchemaClass(clsName, clsName, Nothing)
+							gcls.SetFilter(New SystemObjectFilterJoin(New SystemObjectNativeSystemFilter(sp(3)), SystemObjectDataFilter.Default, SystemObjectFilter.Default))
+							rightType.Classes.Add(gcls)
+							cls = gcls
+						End If
+						Dim mapName As String = If(first, tbl, tbl & "_" & clsName)
+						Dim smap = ShellUtils.AddMap(Shell, mapName, leftType.Name, rightType.Name, "Mirror " & tbl & " (" & clsName & ")", SystemMappingDirection.ToTheLeft,
+													 leftType.MasterClass.Name, cls.Name, SystemMapCapabilities.Default, False, mapName)
+						Dim cnt As Integer = 0
+						For Each n In normal.Distinct(StringComparer.OrdinalIgnoreCase)
+							If leaveOut.Contains(n) Then Continue For
+							Dim rp As ISchemaProperty = FindProperty(rightType, n)
+							If rp IsNot Nothing Then ShellUtils.AddMappingRuleToTheLeft(smap, n, rp.Name, False, False, False, "R_" & n, n) : cnt += 1
+						Next
+						AddMatching(smap, leftType, rightType, pk)
+						m_MapOrder.Add(mapName)
+						WriteLog(String.Format("{0} [{1}] class {2}: {3} columns mapped, left out: {4}; class filter: {5}",
+							mapName, m_LayerOf(tbl), clsName, cnt, sp(2), sp(3)))
+						first = False
+					Next
+					WriteLog(String.Format("{0}: postponed: {1}; dropped: {2}; source filter: {3}", tbl, String.Join(", ", deferred), String.Join(", ", dropped), flt))
+				ElseIf isMain Then
 					Dim map = ShellUtils.AddMap(Shell, tbl, leftType.Name, rightType.Name, "Mirror " & tbl, SystemMappingDirection.ToTheLeft,
 												leftType.MasterClass.Name, rightType.MasterClass.Name, SystemMapCapabilities.Default, False, tbl)
 					For Each n In normal.Distinct(StringComparer.OrdinalIgnoreCase)
