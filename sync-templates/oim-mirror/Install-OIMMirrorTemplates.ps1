@@ -425,7 +425,8 @@ Imports System.Text.RegularExpressions
 				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
 			End If
 		End If
-		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' outstanding objects (XMarkedForDeletion = 2) are copied: other objects still point to them
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion & 1 = 0")
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
@@ -439,7 +440,7 @@ Imports System.Text.RegularExpressions
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
 					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion & 1 = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -1086,7 +1087,8 @@ Imports System.Text.RegularExpressions
 				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
 			End If
 		End If
-		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' outstanding objects (XMarkedForDeletion = 2) are copied: other objects still point to them
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion & 1 = 0")
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
@@ -1100,7 +1102,7 @@ Imports System.Text.RegularExpressions
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
 					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion & 1 = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -1747,7 +1749,8 @@ Imports System.Text.RegularExpressions
 				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
 			End If
 		End If
-		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' outstanding objects (XMarkedForDeletion = 2) are copied: other objects still point to them
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion & 1 = 0")
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
@@ -1761,7 +1764,7 @@ Imports System.Text.RegularExpressions
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
 					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion & 1 = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -2408,7 +2411,8 @@ Imports System.Text.RegularExpressions
 				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
 			End If
 		End If
-		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' outstanding objects (XMarkedForDeletion = 2) are copied: other objects still point to them
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion & 1 = 0")
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
@@ -2422,7 +2426,7 @@ Imports System.Text.RegularExpressions
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
 					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion & 1 = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -3069,7 +3073,8 @@ Imports System.Text.RegularExpressions
 				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
 			End If
 		End If
-		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' outstanding objects (XMarkedForDeletion = 2) are copied: other objects still point to them
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion & 1 = 0")
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
@@ -3083,7 +3088,7 @@ Imports System.Text.RegularExpressions
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
 					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion & 1 = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -3730,7 +3735,8 @@ Imports System.Text.RegularExpressions
 				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
 			End If
 		End If
-		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' outstanding objects (XMarkedForDeletion = 2) are copied: other objects still point to them
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion & 1 = 0")
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
@@ -3744,7 +3750,7 @@ Imports System.Text.RegularExpressions
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
 					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion & 1 = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -4391,7 +4397,8 @@ Imports System.Text.RegularExpressions
 				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
 			End If
 		End If
-		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' outstanding objects (XMarkedForDeletion = 2) are copied: other objects still point to them
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion & 1 = 0")
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
@@ -4405,7 +4412,7 @@ Imports System.Text.RegularExpressions
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
 					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion & 1 = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -5052,7 +5059,8 @@ Imports System.Text.RegularExpressions
 				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
 			End If
 		End If
-		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' outstanding objects (XMarkedForDeletion = 2) are copied: other objects still point to them
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion & 1 = 0")
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
@@ -5066,7 +5074,7 @@ Imports System.Text.RegularExpressions
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
 					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion & 1 = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
@@ -5713,7 +5721,8 @@ Imports System.Text.RegularExpressions
 				parts.Add("(" & String.Join(" OR ", uidCols.Select(Function(c) String.Format("({0} NOT LIKE '[A-Z][A-Z0-9][A-Z0-9]-%' OR {0} LIKE 'CCC-%')", c))) & ")")
 			End If
 		End If
-		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion = 0")
+		' outstanding objects (XMarkedForDeletion = 2) are copied: other objects still point to them
+		If FindProperty(rightType, "XMarkedForDeletion") IsNot Nothing Then parts.Add("XMarkedForDeletion & 1 = 0")
 		' link tables: skip rows whose parent is not copied (marked for deletion in the source or excluded by an extra filter)
 		If pk IsNot Nothing AndAlso pk.Count > 1 AndAlso rightSchema IsNot Nothing Then
 			Dim fks As Dictionary(Of String, HashSet(Of String)) = Nothing
@@ -5727,7 +5736,7 @@ Imports System.Text.RegularExpressions
 					Dim parType = FindType(rightSchema, par, True)
 					If parType Is Nothing OrElse FindProperty(parType, "XMarkedForDeletion") Is Nothing Then Continue For
 					Dim parFlt = If(m_ExtraFilters.ContainsKey(par), " AND (" & m_ExtraFilters(par) & ")", "")
-					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion = 0{3})", pkc, ppk(0), par, parFlt))
+					parts.Add(String.Format("{0} IN (SELECT par.{1} FROM {2} par WHERE par.XMarkedForDeletion & 1 = 0{3})", pkc, ppk(0), par, parFlt))
 				Next
 			End If
 		End If
