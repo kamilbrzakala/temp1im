@@ -3,19 +3,14 @@ SET SingleUserProcess = 0, SingleUserStart = NULL, UID_SingleUserSession = NULL,
 WHERE IsMainDatabase = 1;
 
 
+SELECT q.UID_Job, q.Ready2EXE, q.Queue,
+       (SELECT COUNT(*)            FROM DPRJournal j WHERE j.JobId = q.UID_Job) AS journals,
+       (SELECT MAX(j.CreationTime) FROM DPRJournal j WHERE j.JobId = q.UID_Job) AS lastJournal
+FROM JobQueue q
+WHERE q.TaskName = 'AdHocProjection';
 
--- 1. Is the sync-log metadata intact after restore + forced compile?
-SELECT TableName, UID_DialogTable FROM DialogTable WHERE TableName LIKE 'DPRJournal%';
-
--- 2. Do permission definitions exist for it?
-SELECT g.GroupName, r.CanSee, r.CanInsert, r.CanEdit
-FROM DialogTableGroupRight r
-JOIN DialogGroup g ON g.UID_DialogGroup = r.UID_DialogGroup
-WHERE r.UID_DialogTable = (SELECT UID_DialogTable FROM DialogTable WHERE TableName = 'DPRJournal');
-
--- 3. Are there sync logs at all (restores/cleanups sometimes empty these)?
-SELECT COUNT(*) FROM DPRJournal;
-SELECT TOP 5 * FROM DPRJournal ORDER BY XDateInserted DESC;
-
--- 4. Anything still waiting in DBQueue (forced compile skipped these)?
-SELECT COUNT(*) FROM QBMDBQueueCurrent;
+-- newest sync logs overall
+SELECT TOP 10 UID_DPRJournal, CreationTime, CompletionTime, ProjectionContext,
+       ProjectionState, ProjectionConfigDisplay, CausingEntityDisplay, JobId
+FROM DPRJournal
+ORDER BY CreationTime DESC;
