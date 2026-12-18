@@ -3,12 +3,11 @@ SET SingleUserProcess = 0, SingleUserStart = NULL, UID_SingleUserSession = NULL,
 WHERE IsMainDatabase = 1;
 
 
--- A: did a preprocessor condition switch off any DPR tables? (should return 0 rows)
-SELECT TableName, IsDeactivatedByPreProcessor, UsageType
-FROM DialogTable
-WHERE TableName LIKE 'DPR%' AND IsDeactivatedByPreProcessor = 1;
-
--- B: is any Job server stuck in a software update, or is FHCAPARSMP03 not fetching jobs?
-SELECT Ident_Server, IsInSoftwareUpdate, IsNoAutoupdate, LastJobFetchTime
-FROM QBMServer
-ORDER BY Ident_Server;
+SELECT q.UID_Job,
+       LTRIM(RTRIM(REPLACE(s.value, CHAR(13), ''))) AS line
+FROM JobQueue q
+CROSS APPLY STRING_SPLIT(q.ErrorMessages, CHAR(10)) s
+WHERE q.TaskName = 'AdHocProjection'
+  AND q.Ready2EXE = 'FROZEN'
+  AND LTRIM(s.value) NOT LIKE 'at %'
+  AND LTRIM(RTRIM(REPLACE(s.value, CHAR(13), ''))) <> '';
