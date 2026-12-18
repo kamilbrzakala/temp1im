@@ -3,14 +3,12 @@ SET SingleUserProcess = 0, SingleUserStart = NULL, UID_SingleUserSession = NULL,
 WHERE IsMainDatabase = 1;
 
 
-SELECT q.UID_Job, q.Ready2EXE, q.Queue,
-       (SELECT COUNT(*)            FROM DPRJournal j WHERE j.JobId = q.UID_Job) AS journals,
-       (SELECT MAX(j.CreationTime) FROM DPRJournal j WHERE j.JobId = q.UID_Job) AS lastJournal
-FROM JobQueue q
-WHERE q.TaskName = 'AdHocProjection';
+-- A: did a preprocessor condition switch off any DPR tables? (should return 0 rows)
+SELECT TableName, IsDeactivatedByPreProcessor, UsageType
+FROM DialogTable
+WHERE TableName LIKE 'DPR%' AND IsDeactivatedByPreProcessor = 1;
 
--- newest sync logs overall
-SELECT TOP 10 UID_DPRJournal, CreationTime, CompletionTime, ProjectionContext,
-       ProjectionState, ProjectionConfigDisplay, CausingEntityDisplay, JobId
-FROM DPRJournal
-ORDER BY CreationTime DESC;
+-- B: is any Job server stuck in a software update, or is FHCAPARSMP03 not fetching jobs?
+SELECT Ident_Server, IsInSoftwareUpdate, IsNoAutoupdate, LastJobFetchTime
+FROM QBMServer
+ORDER BY Ident_Server;
