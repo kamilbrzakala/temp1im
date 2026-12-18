@@ -1,21 +1,6 @@
-1. Check whether an update is really running. Run this in SSMS against D1IM:
+SELECT session_id, login_name, host_name, program_name, status,
+       login_time, last_request_start_time, last_request_end_time
+FROM sys.dm_exec_sessions WHERE session_id = 66;
 
-sql
-SELECT UpdatePhase, SingleUserProcess, SingleUserStart, UID_SingleUserSession, LastMigrationDate
-FROM DialogDatabase WHERE IsMainDatabase = 1;
-
--- is anything actually still connected/working?
-SELECT session_id, login_name, host_name, program_name, status, last_request_start_time
-FROM sys.dm_exec_sessions WHERE database_id = DB_ID('D1IM') AND is_user_process = 1;
-
-If SingleUserStart is recent and a colleague or a Configuration Wizard session is still active, wait for it to finish. Clearing the flag in the middle of a migration can leave the schema half-upgraded.
-
-2. If the update is dead, clear the flag:
-
-sql
-UPDATE DialogDatabase
-SET UpdatePhase = 0,
-    SingleUserProcess = 0,
-    SingleUserStart = NULL,
-    UID_SingleUserSession = NULL
-WHERE IsMainDatabase = 1;
+SELECT session_id, status, command, wait_type, percent_complete
+FROM sys.dm_exec_requests WHERE session_id = 66;
