@@ -1,18 +1,9 @@
-Import-Module WebAdministration
-# 1. Load User Profile per pool
-Get-ChildItem IIS:\AppPools | ? Name -like '*Server*' |
-  Select Name, @{n='LoadUserProfile';e={$_.processModel.loadUserProfile}} | ft -a
+Select-String -Path 'C:\inetpub\wwwroot\ApiServer2\App_Data\Logs_20261220212018_3496.log' `
+  -Pattern 'ERROR|FATAL|Exception' -Context 0,8 | Select -First 5
 
-# 2. The warnings logged just before the crash (the real cause is usually here)
-Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime'; Id=1000} -MaxEvents 6 |
-  ? Message -match 'ApiServer2' | % { "----- $($_.TimeCreated)"; $_.Message } | Out-File $env:TEMP\api2_events.txt
 
-# 3. ApiServer2's own log files
-$p = (Get-WebApplication -Name ApiServer2).PhysicalPath
-Get-ChildItem $p -Recurse -Include *.log -ErrorAction SilentlyContinue |
-  Sort LastWriteTime -Desc | Select -First 3 FullName, LastWriteTime, Length | ft -a
-
-# 4. Compare the two configs (connection strings and settings)
-Compare-Object (Get-Content "$((Get-WebApplication -Name ApiServer).PhysicalPath)\web.config") (Get-Content "$p\web.config")
-
-notepad $env:TEMP\api2_events.txt
+  Import-Module WebAdministration
+'ApiServer_POOL','ApiServer2_POOL' | % {
+  Set-ItemProperty "IIS:\AppPools\$_" -Name processModel.loadUserProfile -Value $true
+  Restart-WebAppPool $_
+}
