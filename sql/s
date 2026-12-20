@@ -1,13 +1,18 @@
-UPDATE DialogDatabase
-SET SingleUserProcess = 0, SingleUserStart = NULL, UID_SingleUserSession = NULL, UpdatePhase = 0
-WHERE IsMainDatabase = 1;
+Import-Module WebAdministration
+# 1. Load User Profile per pool
+Get-ChildItem IIS:\AppPools | ? Name -like '*Server*' |
+  Select Name, @{n='LoadUserProfile';e={$_.processModel.loadUserProfile}} | ft -a
 
+# 2. The warnings logged just before the crash (the real cause is usually here)
+Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime'; Id=1000} -MaxEvents 6 |
+  ? Message -match 'ApiServer2' | % { "----- $($_.TimeCreated)"; $_.Message } | Out-File $env:TEMP\api2_events.txt
 
-SELECT q.UID_Job,
-       LTRIM(RTRIM(REPLACE(s.value, CHAR(13), ''))) AS line
-FROM JobQueue q
-CROSS APPLY STRING_SPLIT(q.ErrorMessages, CHAR(10)) s
-WHERE q.TaskName = 'AdHocProjection'
-  AND q.Ready2EXE = 'FROZEN'
-  AND LTRIM(s.value) NOT LIKE 'at %'
-  AND LTRIM(RTRIM(REPLACE(s.value, CHAR(13), ''))) <> '';
+# 3. ApiServer2's own log files
+$p = (Get-WebApplication -Name ApiServer2).PhysicalPath
+Get-ChildItem $p -Recurse -Include *.log -ErrorAction SilentlyContinue |
+  Sort LastWriteTime -Desc | Select -First 3 FullName, LastWriteTime, Length | ft -a
+
+# 4. Compare the two configs (connection strings and settings)
+Compare-Object (Get-Content "$((Get-WebApplication -Name ApiServer).PhysicalPath)\web.config") (Get-Content "$p\web.config")
+
+notepad $env:TEMP\api2_events.txt
