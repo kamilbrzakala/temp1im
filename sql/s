@@ -1,9 +1,6 @@
-Select-String -Path 'C:\inetpub\wwwroot\ApiServer2\App_Data\Logs_20261220212018_3496.log' `
-  -Pattern 'ERROR|FATAL|Exception' -Context 0,8 | Select -First 5
-
-
-  Import-Module WebAdministration
-'ApiServer_POOL','ApiServer2_POOL' | % {
-  Set-ItemProperty "IIS:\AppPools\$_" -Name processModel.loadUserProfile -Value $true
-  Restart-WebAppPool $_
-}
+SELECT IsMainDatabase, EditionVersion, UpdatePhase,
+       SingleUserProcess, SingleUserStart, UID_SingleUserSession,
+       IsJobServiceDisabled, IsDBSchedulerDisabled,
+       CASE WHEN PublicKey IS NULL OR DATALENGTH(PublicKey)=0 THEN 0 ELSE 1 END AS IsEncrypted,
+       LastMigrationDate
+FROM DialogDatabase
