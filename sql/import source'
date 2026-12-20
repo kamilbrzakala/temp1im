@@ -18,3 +18,18 @@ JOIN DialogColumn d ON d.UID_DialogColumn = v.UID_DialogColumn
 JOIN DialogTable t ON t.UID_DialogTable = d.UID_DialogTable
 WHERE d.ColumnName = 'ImportSource'
 ORDER BY t.TableName, v.KeyValue;
+
+
+--------------------------
+1.	List the import sources in use [9.2.2]:
+SELECT 'Person' AS T, ImportSource, COUNT(*) AS N FROM Person WHERE XMarkedForDeletion = 0 GROUP BY ImportSource
+UNION ALL
+SELECT 'Department', ImportSource, COUNT(*) FROM Department WHERE XMarkedForDeletion = 0 GROUP BY ImportSource;
+
+2.	List the allowed values [v10]:
+SELECT t.TableName, v.KeyValue, v.KeyDisplay, v.UID_QBMColumnLimitedValue
+FROM QBMColumnLimitedValue v
+JOIN DialogColumn d ON d.UID_DialogColumn = v.UID_DialogColumn
+JOIN DialogTable t ON t.UID_DialogTable = d.UID_DialogTable
+WHERE d.ColumnName = 'ImportSource'
+ORDER BY t.TableName, v.KeyValue;
